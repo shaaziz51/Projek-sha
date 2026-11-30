@@ -72,16 +72,16 @@ async function build() {
   const lip = new THREE.Mesh(new THREE.CylinderGeometry(0.77, 0.77, 0.12, 96), black); lip.position.y = Y(553); bottle.add(lip);
   const ctop = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.74, 0.1, 96), black); ctop.position.y = Y(405); bottle.add(ctop);
   // actuator + nozzle
-  const act = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, Y(185) - Y(400), 64), black); act.position.y = (Y(185) + Y(400)) / 2; bottle.add(act);
-  const actTop = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), black); actTop.scale.y = 0.25; actTop.position.y = Y(185); bottle.add(actTop);
+  const act = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.44, Y(300) - Y(400), 64), black); act.position.y = (Y(300) + Y(400)) / 2; bottle.add(act);
+  const actTop = new THREE.Mesh(new THREE.SphereGeometry(0.42, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), black); actTop.scale.y = 0.25; actTop.position.y = Y(300); bottle.add(actTop);
   const noz = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.06, 32), new THREE.MeshStandardMaterial({ color: 0xbfc5c9, roughness: 0.4, metalness: 0.2 }));
-  noz.rotation.x = Math.PI / 2; noz.position.set(-0.11, Y(192), 0.42); bottle.add(noz);
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.03, 24), new THREE.MeshBasicMaterial({ color: 0x111111 })); hole.position.set(-0.11, Y(192), 0.452); bottle.add(hole);
+  noz.rotation.x = Math.PI / 2; noz.position.set(-0.11, Y(328), 0.42); bottle.add(noz);
+  const hole = new THREE.Mesh(new THREE.CircleGeometry(0.03, 24), new THREE.MeshBasicMaterial({ color: 0x111111 })); hole.position.set(-0.11, Y(328), 0.452); bottle.add(hole);
   // clear overcap
-  const capProf = [[0.67, Y(405)], [0.67, Y(165)], [0.64, Y(150)], [0.55, Y(142)], [0, Y(140)]].map(([r, y]) => new THREE.Vector2(r, y));
+  const capProf = [[0.67, Y(405)], [0.67, Y(282)], [0.64, Y(268)], [0.55, Y(260)], [0, Y(258)]].map(([r, y]) => new THREE.Vector2(r, y));
   const cap = new THREE.Mesh(new THREE.LatheGeometry(capProf, 96), glassMat({ tint: [0.92, 0.96, 1], baseA: 0.05, rimA: 0.6, specA: 0.9 }));
   cap.renderOrder = 2; bottle.add(cap);
-  KIND.bottle = { obj: bottle, R: RP, env: envP, ref: Y(140), anchor: new THREE.Vector3(0, Y(140) / 2, 0), camT: new THREE.Vector3(0, Y(140) / 2, 0), FH: Y(140) * 1.1, nozzle: new THREE.Vector3(-0.11, Y(192), 0.47) };
+  KIND.bottle = { obj: bottle, R: RP, env: envP, ref: Y(140), anchor: new THREE.Vector3(0, Y(140) / 2, 0), camT: new THREE.Vector3(0, Y(140) / 2, 0), FH: Y(140) * 1.1, nozzle: new THREE.Vector3(-0.11, Y(328), 0.47) };
 
   // ---------- box ----------
   const BW = 366 / U, BH = 1094 / U, BD = BW;
