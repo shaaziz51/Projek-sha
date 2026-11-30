@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><link rel="stylesheet" href="fonts/fonts.css"></head><body>
+<canvas id="c" width="1100" height="720"></canvas><script src="logo.js"></script><script>
+window.mkLogo = async (col, bgc, knock) => {
+  await document.fonts.load('900 100px Montserrat'); await document.fonts.load('500 100px "Cormorant Garamond"');
+  const c = document.getElementById('c'), g = c.getContext('2d');
+  g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,1100,720);
+  if (bgc) { g.fillStyle = bgc; g.fillRect(0,0,1100,720); }
+  g.translate(50,40); drawLogo(g, col, knock);
+  return c.toDataURL('image/png');
+};
+</script></body></html>

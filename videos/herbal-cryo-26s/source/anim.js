@@ -1,3 +1,4 @@
+window.SPREADY = new Promise(r => window.__spres = r);
 // Herbal Cryo Spray – 26s vertical ad. Deterministic: render(T) draws frame at T seconds.
 const W = 1080, H = 1920, DUR = 26;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
@@ -122,6 +123,34 @@ function prod(img, cx, cy, h, rot = 0, alpha = 1) {
   ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(cx, cy); ctx.rotate(rot);
   ctx.drawImage(img, -w / 2, -h / 2, w, h); ctx.restore();
 }
+// ---------- 3D drawing ----------
+let LAST3 = '';
+function prod3(kind, cx, cy, s, rot = 0, yaw = 0, pitch = 0, alpha = 1) {
+  const key = [kind, cx, cy, s, rot, yaw, pitch].join(',');
+  let r;
+  if (key === LAST3 && window.__last3) r = window.__last3; else { r = R3.render(kind, yaw, pitch); window.__last3 = r; LAST3 = key; }
+  const Hc = s * r.FH / r.ref, Wc = Hc * r.aspect;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(cx, cy); ctx.rotate(rot);
+  ctx.drawImage(r.canvas, -r.ax * Wc, -r.ay * Hc, Wc, Hc); ctx.restore();
+}
+function nozzle3(cx, cy, s, rot = 0, yaw = 0, pitch = 0, kind = 'bottle') {
+  const r = R3.project(kind, yaw, pitch); LAST3 = '';
+  const Hc = s * r.FH / r.ref, Wc = Hc * r.aspect;
+  const dx = (r.u - r.ax) * Wc, dy = (r.v - r.ay) * Hc;
+  return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
+}
+function prop3(name, x, y, size, rx = 0, ry = 0, rz = 0, alpha = 1, blur = 0) {
+  if (alpha <= 0) return;
+  const r = R3.render(name, ry, 0, rx, rz);
+  const D = size * r.prop * r.FH / r.ref;
+  ctx.save(); ctx.globalAlpha *= alpha; if (blur) ctx.filter = `blur(${blur}px)`;
+  ctx.drawImage(r.canvas, x - r.ax * D, y - r.ay * D, D, D); ctx.restore();
+}
+const LOGO = {};
+function logo(col, x, y, w, alpha = 1, align = 'left') {
+  const im = LOGO[col]; const h = w * im.height / im.width;
+  ctx.save(); ctx.globalAlpha *= alpha; ctx.drawImage(im, align === 'center' ? x - w / 2 : x, y, w, h); ctx.restore();
+}
 function nozzle(cx, cy, h, rot) {
   const w = h * 306 / 1104; const dx = (0.444 - 0.5) * w, dy = (0.121 - 0.5) * h;
   return [cx + dx * Math.cos(rot) - dy * Math.sin(rot), cy + dx * Math.sin(rot) + dy * Math.cos(rot)];
@@ -178,14 +207,15 @@ function radialBg(c0, c1, c2, cx = 540, cy = 960, r = 1300) {
 }
 // floating items list: {k:'leaf'|'ice'|'cone', i, x,y,size,rot, blur}
 function floaters(list, t, inK = 1) {
+  const N = { leaf: 3, ice: 3, cone: 2 };
   for (const f of list) {
-    const set = f.blur ? SP[f.k + 'B'] || SP[f.k] : SP[f.k];
-    const c = set[f.i % set.length];
     const bob = Math.sin(t * (f.sp || 1.3) + f.x * 0.01) * (f.amp ?? 14);
     const k = f.from ? eo(P(t, f.d || 0, (f.d || 0) + 0.7)) : 1;
     const x = f.from ? lerp(f.from[0], f.x, k) : f.x, y = (f.from ? lerp(f.from[1], f.y, k) : f.y) + bob;
-    const sz = f.size * (f.blur ? (c.width / (f.k === 'leaf' ? SP.leaf[0].width : f.k === 'ice' ? SP.ice[0].width : c.width)) : 1);
-    spr(c, x, y, sz * (f.from ? lerp(0.3, 1, k) : 1), f.rot + t * (f.rs || 0.25), inK * (f.a ?? 1));
+    const rs = f.rs || 0.25;
+    const sz = f.size * (f.from ? lerp(0.3, 1, k) : 1), al = inK * (f.a ?? 1), bl = f.blur ? 7 : 0;
+    if (f.k === 'leaf') prop3('leaf' + (f.i % 3), x, y, sz, 0.35 * Math.sin(t * rs * 3 + f.x), 0.7 * Math.sin(t * rs * 2.2 + f.y * 0.01), f.rot + t * rs, al, bl);
+    else prop3(f.k + (f.i % N[f.k]), x, y, sz, 0.5 + f.rot * 0.6 + t * rs * 1.1, f.x * 0.013 + t * rs * 1.7, f.rot, al, bl);
   }
 }
 
@@ -216,8 +246,7 @@ function s1(t) {
   ctx.save(); ctx.translate(92, 1860 + (1 - eo(P(t, 0.25, 1.0))) * 600); ctx.rotate(-Math.PI / 2);
   txt('HERBAL', 0, 0, '500 54px Montserrat', CREAM, 'left', 14); ctx.restore();
   // brand vertical right
-  ctx.save(); ctx.translate(1048, 1860); ctx.rotate(-Math.PI / 2);
-  txt('JRM SKIN CARE', 0, 0, '700 30px Montserrat', CREAM, 'left', 8, eo(P(t, 1.2, 1.8))); ctx.restore();
+  logo('cream', 60, 80, 250, eo(P(t, 1.0, 1.6)));
   // headline
   const hl = [['SEJUK', '400 200px Anton', 330, 0.3], ['BERANGIN', '400 124px Anton', 470, 0.42], ['SEKALI SEMBUR', '400 70px Anton', 560, 0.54]];
   for (const [s, f, y, d] of hl) { const kk = eo(P(t, d, d + 0.6)); txt(s, 1030 + (1 - kk) * 700, y, f, CREAM, 'right', 2); }
@@ -225,16 +254,17 @@ function s1(t) {
   txt('AROMATERAPI HERBA & MAGNESIUM', 1030, 660, '700 26px Montserrat', '#bfe7ea', 'right', 3, eo(P(t, 1.1, 1.6)));
   // cones at the base (like chocolate pieces)
   const ck = eo(P(t, 0.6, 1.3));
-  spr(SP.cone[0], 870, 1770 + (1 - ck) * 400, 230, -0.5, 1);
-  spr(SP.cone[1], 560, 1800 + (1 - ck) * 400, 190, 0.7, 1);
+  prop3('cone0', 900, 1760 + (1 - ck) * 400, 230, 0.25, t * 0.4, -0.5);
+  prop3('cone1', 560, 1800 + (1 - ck) * 400, 190, 0.2, 1.5 + t * 0.3, 0.7);
   // bottle
   const bk = eb(P(t, 0.15, 1.0));
   const by = 1180 + Math.sin(t * 1.6) * 10, bh = 1020 * lerp(0.55, 1, bk), rot = -0.04;
   shadow(720, 1720, 220, 40, 0.45 * bk);
-  prod(IM.bottle, 720, by + (1 - bk) * 300, bh, rot, clamp(bk * 1.5));
+  const yaw1 = -0.45 + 0.5 * eo(P(t, 0, 1.6)) + 0.12 * Math.sin(t * 1.1);
+  prod3('bottle', 720, by + (1 - bk) * 300, bh, rot, yaw1, 0.03, clamp(bk * 1.5));
   floaters(S1F, t);
   // spray
-  const [nx, ny] = nozzle(720, by, bh, rot);
+  const [nx, ny] = nozzle3(720, by + (1 - bk) * 300, bh, rot, yaw1, 0.03);
   mist(nx + 10, ny - 10, t - 2.5, -Math.PI / 2 - 1.15, 101, 0.75);
 }
 
@@ -303,12 +333,12 @@ function s2(t) {
   const tk = eo(P(t, 0.9, 1.5));
   txt('SEMBURAN TERAPI SEJUK', 540, 190 - (1 - tk) * 40, '700 40px Montserrat', '#ffffff', 'center', 10, tk);
   txt('aroma herba & magnesium', 540, cy + 150, 'italic 400 64px "DM Serif Display"', TEAL, 'center', 0, eo(P(t, 1.2, 1.8)));
-  txt('JRM', 70, cy + 260, '400 56px Anton', AMBER, 'left', 4, ck);
+  logo('teal', 60, cy + 205, 170, ck);
   // bottle
   const bk = eb(P(t, 0.35, 1.15));
   const by = lerp(-500, 1040, bk) + Math.sin(t * 1.8) * 22, rot = -0.2 + Math.sin(t * 1.1) * 0.03;
   shadow(560, 1660, 230 - Math.sin(t * 1.8) * 15, 34, 0.35 * ck);
-  prod(IM.bottle, 560, by, 980, rot);
+  prod3('bottle', 560, by, 980, rot, 0.35 * Math.sin(t * 0.9) + 0.1, 0.05);
   floaters(S2F, t, eo(P(t, 0.6, 1.2)));
 }
 
@@ -338,18 +368,18 @@ function s3(t) {
   g.addColorStop(0, '#b4c1ca'); g.addColorStop(1, '#7e8e9a');
   ctx.fillStyle = g; ctx.fillRect(0, floor, W, H - floor);
   const by = 1000 + Math.sin(t * 1.4) * 18, bh = 960, rot = 0.05 + Math.sin(t * 0.9) * 0.02;
-  const zk = 1 + t * 0.012;
+  const zk = 1 + t * 0.012; const yaw3 = -0.5 + t * 0.2;
   ctx.save(); ctx.translate(540, 1000); ctx.scale(zk, zk); ctx.translate(-540, -1000);
   // reflection
   ctx.save(); ctx.beginPath(); ctx.rect(0, floor, W, H); ctx.clip();
-  ctx.translate(0, 2 * floor); ctx.scale(1, -1); prod(IM.bottle, 540, by + 120, bh, rot, 0.22); ctx.restore();
+  ctx.translate(0, 2 * floor); ctx.scale(1, -1); prod3('bottle', 540, by + 120, bh, rot, yaw3, 0, 0.22); ctx.restore();
   g = ctx.createLinearGradient(0, floor, 0, floor + 260);
   g.addColorStop(0, 'rgba(180,193,202,0)'); g.addColorStop(1, 'rgba(150,165,176,0.9)');
   ctx.fillStyle = g; ctx.fillRect(0, floor, W, 270);
   for (let i = 0; i < 5; i++) { ctx.strokeStyle = 'rgba(255,255,255,0.18)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(540, floor + 40 + i * 40, 200 + i * 90 + (t * 60 % 90), 10 + i * 6, 0, 0, 7); ctx.stroke(); }
   shadow(540, floor + 10, 210, 30, 0.3);
   floaters(S3F.filter(f => !f.blur || f.y < 900), t);
-  prod(IM.bottle, 540, by, bh, rot);
+  prod3('bottle', 540, by + 120 - 120, bh, rot, yaw3, 0);
   // condensation
   const w = bh * 306 / 1104;
   ctx.save(); ctx.translate(540, by); ctx.rotate(rot);
@@ -362,7 +392,7 @@ function s3(t) {
     ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.arc(x - s * 0.3, y - s * 0.4, s * 0.25, 0, 7); ctx.fill();
   }
   ctx.restore();
-  const [nx, ny] = nozzle(540, by, bh, rot);
+  const [nx, ny] = nozzle3(540, by, bh, rot, yaw3, 0);
   mist(nx, ny, t - 0.45, -Math.PI / 2, 202, 1.25, SP.mistW, 'rgba(255,255,255,');
   mist(nx, ny, t - 0.55, -Math.PI / 2 - 0.9, 203, 0.9, SP.mistW, 'rgba(255,255,255,');
   mist(nx, ny, t - 0.6, -Math.PI / 2 + 0.9, 204, 0.9, SP.mistW, 'rgba(255,255,255,');
@@ -410,8 +440,9 @@ function s4(t) {
   const by = 1470 + Math.sin(t * 1.7) * 16, bh = 760, rot = -0.14;
   const bk = eo(P(t, 0.05, 0.6));
   shadow(800, 1880, 170, 26, 0.25);
-  prod(IM.bottle, 800 + (1 - bk) * 400, by, bh, rot);
-  const [nx, ny] = nozzle(800 + (1 - bk) * 400, by, bh, rot);
+  const yaw4 = 0.3 * Math.sin(t * 0.8) - 0.15;
+  prod3('bottle', 800 + (1 - bk) * 400, by, bh, rot, yaw4, 0.05);
+  const [nx, ny] = nozzle3(800 + (1 - bk) * 400, by, bh, rot, yaw4, 0.05);
   for (let k = 0; k < WORDS.length; k++) mist(nx, ny, t - t0 - k * per, -Math.PI / 2 - 0.25, 300 + k, 0.4, SP.mistT, 'rgba(90,170,180,');
   // leaves bursting with each word
   for (let k = 0; k < WORDS.length; k++) {
@@ -419,10 +450,11 @@ function s4(t) {
     const r = rng(500 + k);
     for (let j = 0; j < 3; j++) {
       const ang = -Math.PI / 2 - 0.4 - r() * 1.6, sp = 500 + r() * 400, kk = eo(clamp(tl / 1.2));
-      spr(SP.leaf[j % 3], nx + Math.cos(ang) * sp * kk, ny + Math.sin(ang) * sp * kk + 300 * tl * tl, 90 + r() * 50, r() * 6 + tl * 3, 1 - clamp((tl - 0.9) / 0.6));
+      const r1 = r(), r2 = r();
+      prop3('leaf' + (j % 3), nx + Math.cos(ang) * sp * kk, ny + Math.sin(ang) * sp * kk + 300 * tl * tl, 90 + r1 * 50, 0.4 * Math.sin(tl * 5 + j), 0.8 * Math.sin(tl * 4 + j), r2 * 6 + tl * 3, 1 - clamp((tl - 0.9) / 0.6));
     }
   }
-  spr(SP.ice[0], 140, 1760, 150, 0.2); spr(SP.ice[1], 290, 1830, 120, -0.4); spr(SP.leaf[1], 210, 1650, 150, -0.8);
+  prop3('ice0', 140, 1760, 150, 0.5, 0.6 + t * 0.2, 0.2); prop3('ice1', 290, 1830, 120, 0.4, -0.5 + t * 0.15, -0.4); prop3('leaf1', 210, 1650, 150, 0.3, 0.5 * Math.sin(t), -0.8);
   txt('Sembur.', 70, 1300, '400 76px "DM Serif Display"', TEAL, 'left', 0, eo(P(t, 0.8, 1.3)));
   txt('Hidu.', 70, 1390, '400 76px "DM Serif Display"', TEAL, 'left', 0, eo(P(t, 1.3, 1.8)));
   txt('Lega.', 70, 1480, 'italic 400 76px "DM Serif Display"', AMBER, 'left', 0, eo(P(t, 1.8, 2.3)));
@@ -482,22 +514,14 @@ function dome(cx, by, rx, hgt, rot) {
 }
 function s5(t) {
   radialBg('#6a3418', '#43200d', '#1f0d04', 540, 1100, 1300);
-  // plate
-  const pk = eo(P(t, 0, 0.4));
   const pcx = 540, pcy = 1430;
   shadow(pcx, pcy + 50, 430, 70, 0.55);
-  ctx.fillStyle = '#f4f1ec'; ctx.beginPath(); ctx.ellipse(pcx, pcy, 400, 100, 0, 0, 7); ctx.fill();
-  let g = ctx.createLinearGradient(0, pcy - 80, 0, pcy + 80);
-  g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#dcd6cc');
-  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(pcx, pcy - 6, 300, 66, 0, 0, 7); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 3; ctx.stroke();
-  // pack
+  prod3('plate', pcx, pcy, 820, 0, 0, 0.32);
   shadow(pcx + 10, pcy - 10, 280, 40, 0.35);
-  prod(IM.pack, pcx, pcy - 420, 840);
-  // dome lifting
+  prod3('pack', pcx, pcy - 420, 840, 0, -0.25 + 0.25 * eo(P(t, 0.4, 2.5)), 0.12);
   const lk = eio(P(t, 0.45, 1.5));
   const wig = Math.sin(t * 20) * 0.01 * (1 - P(t, 0.2, 0.45)) * P(t, 0, 0.2);
-  dome(pcx + lk * 260, pcy + 10 - lk * 1350, 420, 980, wig + lk * 0.28);
+  prod3('dome', pcx + lk * 260, pcy + 30 - lk * 1350, 1000, wig + lk * 0.28, t * 0.3, 0.2);
   // headline + curved copy
   const hk = eo(P(t, 1.0, 1.6));
   txt('Herbal Cryo', 70, 300 + (1 - hk) * 40, '400 128px "DM Serif Display"', CREAM, 'left', 0, hk);
@@ -508,9 +532,9 @@ function s5(t) {
   // logo
   const lgk = eb(P(t, 0.2, 0.7));
   ctx.save(); ctx.translate(950, 140); ctx.scale(lgk, lgk);
-  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, 0, 82, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#e9b98a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 72, 0, 7); ctx.stroke();
-  txt('JRM', 0, 14, '400 54px Anton', CREAM, 'center', 2); txt('SKIN CARE', 0, 42, '700 13px Montserrat', '#e9b98a', 'center', 3);
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(0, 0, 86, 0, 7); ctx.fill();
+  ctx.strokeStyle = '#e9b98a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, 76, 0, 7); ctx.stroke();
+  logo('cream', 0, -30, 118, 1, 'center');
   ctx.restore();
 }
 
@@ -520,20 +544,20 @@ function s6(t) {
   g.addColorStop(0, '#f8fdfd'); g.addColorStop(0.6, '#d9f0f1'); g.addColorStop(1, '#a9dade');
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   const k0 = eo(P(t, 0, 0.5));
-  txt('JRM SKIN CARE', 540, 190, '700 32px Montserrat', TEAL2, 'center', 12, k0);
+  logo('teal', 540, 60, 290, k0, 'center');
   const fs = fitFont('HERBAL CRYO SPRAY', '400 #px Anton', 960, 170, 2);
-  ctx.save(); ctx.translate(540, 350); const hk = eb(P(t, 0.05, 0.5)); ctx.scale(hk, hk);
+  ctx.save(); ctx.translate(540, 360); const hk = eb(P(t, 0.05, 0.5)); ctx.scale(hk, hk);
   txt('HERBAL CRYO SPRAY', 0, 0, `400 ${fs}px Anton`, TEAL, 'center', 2, clamp(hk)); ctx.restore();
-  txt('Semburan Terapi Sejuk, Berangin', 540, 430, '600 40px Montserrat', '#2a6f76', 'center', 0, eo(P(t, 0.2, 0.7)));
-  txt('Aromaterapi dari Herba & Magnesium', 540, 484, '600 40px Montserrat', '#2a6f76', 'center', 0, eo(P(t, 0.3, 0.8)));
+  txt('Semburan Terapi Sejuk, Berangin', 540, 440, '600 40px Montserrat', '#2a6f76', 'center', 0, eo(P(t, 0.2, 0.7)));
+  txt('Aromaterapi dari Herba & Magnesium', 540, 494, '600 40px Montserrat', '#2a6f76', 'center', 0, eo(P(t, 0.3, 0.8)));
   // pack
   const pk = eb(P(t, 0.0, 0.6));
   shadow(540, 1500, 360, 50, 0.3);
-  prod(IM.pack, 540, 1060 + Math.sin(t * 2) * 6, 880 * lerp(0.8, 1, pk), 0, clamp(pk * 1.4));
+  prod3('pack', 540, 1070 + Math.sin(t * 2) * 6, 880 * lerp(0.8, 1, pk), 0, -0.45 + 0.45 * eo(P(t, 0, 1.2)) + 0.05 * Math.sin(t * 1.5), 0.08, clamp(pk * 1.4));
   // pile
   const ik = eo(P(t, 0.15, 0.7));
-  const pile = [[SP.ice[0], 170, 1500, 170, 0.3], [SP.leaf[0], 300, 1450, 190, -1.1], [SP.ice[1], 900, 1510, 160, -0.3], [SP.leaf[1], 800, 1470, 170, 1.0], [SP.cone[0], 120, 1400, 190, -0.4], [SP.ice[2], 660, 1550, 110, 0.5], [SP.leaf[2], 960, 1380, 150, 2.4], [SP.ice[2], 400, 1560, 100, 0.2]];
-  pile.forEach(([c, x, y, s, r], i) => spr(c, x, y + (1 - ik) * 500, s, r + Math.sin(t * 2 + i) * 0.05, 1));
+  const pile = [['ice0', 170, 1500, 170, 0.3], ['leaf0', 300, 1450, 190, -1.1], ['ice1', 900, 1510, 160, -0.3], ['leaf1', 800, 1470, 170, 1.0], ['cone0', 120, 1400, 190, -0.4], ['ice2', 660, 1550, 110, 0.5], ['leaf2', 960, 1380, 150, 2.4], ['ice2', 400, 1560, 100, 0.2]];
+  pile.forEach(([n, x, y, sz, r], i) => n.startsWith('leaf') ? prop3(n, x, y + (1 - ik) * 500, sz, 0.3, 0.4 * Math.sin(t + i), r + Math.sin(t * 2 + i) * 0.05) : prop3(n, x, y + (1 - ik) * 500, sz, 0.7 + r * 0.3, i * 0.9 + t * 0.25, r + Math.sin(t * 2 + i) * 0.05));
   // CTA
   const ck = eb(P(t, 0.35, 0.8)); const pulse = 1 + 0.03 * Math.sin(t * 7) * P(t, 0.9, 1.1);
   ctx.save(); ctx.translate(540, 1700); ctx.scale(ck * pulse, ck * pulse);
@@ -556,7 +580,7 @@ function render(T) {
     if (lt < 0.55) {
       s3(T - 9.5);
       const by = 1000 + Math.sin((T - 9.5) * 1.4) * 18;
-      const [nx, ny] = nozzle(540, by, 960, 0.05);
+      const [nx, ny] = nozzle3(540, by, 960, 0.05 + Math.sin((T - 9.5) * 0.9) * 0.02, -0.5 + (T - 9.5) * 0.2, 0);
       ctx.save(); ctx.beginPath(); ctx.arc(nx, ny, eio(lt / 0.55) * 2300, 0, 7); ctx.clip(); s4(lt); ctx.restore();
     } else s4(lt);
   } else if (T < 23.5) {
@@ -574,6 +598,10 @@ function render(T) {
   await Promise.all(['bottle', 'box', 'pack'].map(n => new Promise(r => { const i = new Image(); i.onload = r; i.src = 'assets/' + n + '.png'; IM[n] = i; })));
   await Promise.all(['400 100px Anton', '400 100px "DM Serif Display"', 'italic 400 100px "DM Serif Display"', '500 100px Montserrat', '600 100px Montserrat', '700 100px Montserrat', '800 100px Montserrat'].map(f => document.fonts.load(f)));
   buildSprites();
+  window.SP = SP; window.__spres();
+  for (const c of ['cream', 'teal']) await new Promise(r => { const i = new Image(); i.onload = r; i.src = 'assets/logo_' + c + '.png'; LOGO[c] = i; });
+  await new Promise(r => { const c = () => (window.R3 && window.R3.ready) ? r() : setTimeout(c, 20); c(); });
+  await window.R3.ready;
   render(0);
   window.READY = true;
 })();
