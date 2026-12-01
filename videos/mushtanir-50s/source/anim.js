@@ -338,7 +338,7 @@ function drawBottle(x, y, sc, rot, sh = 0, shadow = 'rgba(40,30,10,0.35)', alpha
   ctx.drawImage(c, -c.width / 2, -c.height / 2); ctx.restore();
 }
 
-// =============== SCENES 1+2: MOJITO-STYLE STACK (hook -> brand) 0 – 11.6 ===============
+// =============== SCENES 1+2: MOJITO-STYLE STACK (hook -> brand) 0 – 12.8 ===============
 const HOOKW = [[0.2, 'PENAT?'], [1.4, 'KEMBUNG?'], [2.6, 'SAKIT SENDI?'], [3.8, 'KOLESTEROL?'], [5.0, 'MUSHTANIR']];
 function stackRow(s, cx, yb, capH, tw, col, sy) {
   if (sy <= 0.01) return;
@@ -372,15 +372,15 @@ function sMojito(T) {
     const dir = r % 2 ? 1 : -1;
     let x = 540 + dir * (1 - ea) * 1200;
     if (brand) x += Math.sin((T - 6.5) * 0.9 + r * 0.6) * 18 * P(T, 6.2, 7.0);
-    const exit = ei(P(T, 11.0, 11.5)); x -= dir * exit * 1300;
+    const exit = ei(P(T, 12.2, 12.7)); x -= dir * exit * 1300;
     stackRow(word, x, top + (r + 1) * pitch, capH, 880, brand ? GOLD : HOOKC, sy);
   }
   // stickers
-  const s1 = eb(P(T, 0.5, 0.9)) * (1 - P(T, 11.0, 11.3));
+  const s1 = eb(P(T, 0.5, 0.9)) * (1 - P(T, 12.2, 12.5));
   const flip = P(T, 5.5, 5.8); const stl = flip < 0.5 ? ['SELALU', 'RASA', 'BEGINI?'] : ['OK, TAPI', 'PERTAMA,', 'MUSHTANIR'];
   sticker(215, 205, -0.04, stl, s1, flip);
   // top-right brand mark
-  const lb = eb(P(T, 6.4, 6.9)) * (1 - P(T, 11.0, 11.3));
+  const lb = eb(P(T, 6.4, 6.9)) * (1 - P(T, 12.2, 12.5));
   if (lb > 0) spr(IM.logo, 900, 200, Math.sin(T * 0.8) * 0.08 + (1 - lb) * 1.5, 0.62 * lb);
   const jr = P(T, 0.7, 1.1) * (1 - P(T, 6.1, 6.4));
   if (jr > 0) { ctx.globalAlpha = jr; T_(ctx, 'JRM', 960, 200, `64px ${FS.groovy}`, '#1d1d1b', 'right'); T_(ctx, 'food supplement', 960, 248, `700 40px ${FS.hand}`, '#1d1d1b', 'right'); ctx.globalAlpha = 1; }
@@ -390,7 +390,7 @@ function sMojito(T) {
     const y = d < 1 ? lerp(-700, 1020, ei(d)) : 1020;
     const sq = T > 5.6 && T < 5.9 ? 1 - 0.05 * Math.sin(P(T, 5.6, 5.9) * Math.PI) : 1;
     const bob = Math.sin((T - 5.6) * 1.6) * 8 * P(T, 6, 7);
-    const ex = ei(P(T, 11.0, 11.55));
+    const ex = ei(P(T, 12.2, 12.75));
     ctx.save(); ctx.translate(540, 1020 + 520); ctx.scale(1 / sq, sq); ctx.translate(-540, -(1020 + 520));
     drawBottle(540, y + bob - ex * 200, 0.93 * (1 + ex * 1.4), lerp(0.25, 0.0, land) + Math.sin(T * 0.9) * 0.012, P(T, 8.0, 9.4));
     ctx.restore();
@@ -399,22 +399,22 @@ function sMojito(T) {
     if (sp > 0 && sp < 1) { const r = rng(4); for (let i = 0; i < 14; i++) { const a = r() * 7, v = 200 + r() * 420; star4(540 + Math.cos(a) * v * eo(sp), 1200 + Math.sin(a) * v * eo(sp) * 0.8, (14 + r() * 22) * (1 - sp), i % 2 ? GOLD : '#ffffff', sp * 3); } }
   }
   // 400ml badge
-  const bd = eb(P(T, 7.2, 7.6)) * (1 - P(T, 11.0, 11.3));
+  const bd = eb(P(T, 7.2, 7.6)) * (1 - P(T, 12.2, 12.5));
   if (bd > 0) {
     ctx.save(); ctx.translate(845, 1270); ctx.rotate(0.18 + Math.sin(T * 1.2) * 0.04); ctx.scale(bd, bd);
     starburst(0, 0, 120, 100, 18, GREEN); T_(ctx, '400', 0, 8, `${62 / CAP}px Anton`.replace(/^[\d.]+/, (62 / CAP).toFixed(1)), GOLD2, 'center');
     T_(ctx, 'ML', 0, 58, `800 30px ${FS.mont}`, '#ffffff', 'center'); ctx.restore();
   }
   // bottom script + stamp
-  const sa = P(T, 0.9, 1.4) * (1 - P(T, 5.0, 5.3)), sb = P(T, 6.8, 7.4) * (1 - P(T, 11.0, 11.3));
+  const sa = P(T, 0.9, 1.4) * (1 - P(T, 5.0, 5.3)), sb = P(T, 6.8, 7.4) * (1 - P(T, 12.2, 12.5));
   ctx.globalAlpha = sa; T_(ctx, 'Badan lesu, perut', 56, 1745, `700 64px ${FS.hand}`, '#1d1d1b'); T_(ctx, 'tak selesa, sendi lenguh...', 56, 1812, `700 64px ${FS.hand}`, '#1d1d1b');
   ctx.globalAlpha = sb; T_(ctx, 'Hidup lebih bertenaga', 56, 1745, `700 64px ${FS.hand}`, '#1d1d1b'); T_(ctx, 'dengan Mushtanir di tangan...', 56, 1812, `700 64px ${FS.hand}`, '#1d1d1b');
   ctx.globalAlpha = 1;
   // wipe to yellow
-  const wp = P(T, 11.1, 11.6); if (wp > 0) { ctx.fillStyle = '#f7b928'; ctx.beginPath(); ctx.arc(540, 1900, eio(wp) * 2300, 0, 7); ctx.fill(); }
+  const wp = P(T, 12.3, 12.8); if (wp > 0) { ctx.fillStyle = '#f7b928'; ctx.beginPath(); ctx.arc(540, 1900, eio(wp) * 2300, 0, 7); ctx.fill(); }
 }
 
-// =============== SCENE 3: INGREDIENTS (mansion-view style) 11.6 – 21.8 ===============
+// =============== SCENE 3: INGREDIENTS (mansion-view style) 12.8 – 21.8 ===============
 const ribF = s => [540 + 420 * Math.sin(s * Math.PI * 2 * 1.15 + 0.9) + 60 * Math.sin(s * 17), -220 + s * 2400];
 function leftWord(s, x, yb, capH, col) {
   ctx.font = `${capH / CAP}px Anton`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
@@ -427,10 +427,10 @@ function label(x, y, lab, sub, a) {
   T_(ctx, sub, 0, 44, `700 30px ${FS.mont}`, '#fff6dd', 'center'); ctx.restore();
 }
 function sMansion(T) {
-  const t = T - 11.6;
+  const t = T - 12.8;
   const gr = ctx.createRadialGradient(540, 800, 100, 540, 900, 1300); gr.addColorStop(0, '#fbc94a'); gr.addColorStop(1, '#efa412');
   ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H);
-  const zoom = 1 + 0.05 * eio(P(t, 5.0, 9.6));
+  const zoom = 1 + 0.05 * eio(P(t, 4.5, 8.4));
   ctx.save(); ctx.translate(540, 1000); ctx.scale(zoom, zoom); ctx.translate(-540, -1000);
   const grow = eo(P(t, 0.0, 1.3)); if (grow > 0) ribbon(ribF, 0, grow, 150, 20, T * 0.7, 240);
   // drifting green beans + leaves
@@ -438,11 +438,11 @@ function sMansion(T) {
   for (let i = 0; i < 7; i++) { const x = r() * W, y = 300 + r() * 1500, s = 0.25 + r() * 0.2, ph = r() * 7; const a = eo(P(t, 0.3 + i * 0.08, 0.8 + i * 0.08)); if (a > 0) spr(i % 3 ? IM.noniS : IM.leaf, x, y + Math.sin(T * 1.3 + ph) * 14, ph + T * 0.3, s * a); }
   // bottle
   const ba = eb(P(t, 0.1, 0.6));
-  drawBottle(560, 1080 + Math.sin(T * 1.5) * 10 + (1 - ba) * 900, 0.78, -0.12 + Math.sin(T * 1.1) * 0.02, P(t, 6.0, 7.2), 'rgba(140,70,0,0.35)');
+  drawBottle(560, 1080 + Math.sin(T * 1.5) * 10 + (1 - ba) * 900, 0.78, -0.12 + Math.sin(T * 1.1) * 0.02, P(t, 5.2, 6.4), 'rgba(140,70,0,0.35)');
   const items = [
-    { k: 'pom', x: 845, y: 610, t0: 0.6, s: 1, rot: 0.25, lx: 850, ly: 860, lab: 'DELIMA', sub: 'buah sunnah', who: 'kid', px: 845, py: 470 },
-    { k: 'mang', x: 215, y: 800, t0: 1.6, s: 1, rot: -0.15, lx: 215, ly: 1010, lab: 'MANGGIS', sub: 'ratu segala buah', who: 'worker', px: 195, py: 700 },
-    { k: 'noni', x: 880, y: 1270, t0: 2.6, s: 1, rot: 0.25, lx: 880, ly: 1470, lab: 'MENGKUDU', sub: 'buah herba tradisional', who: 'mom', px: 866, py: 1140 },
+    { k: 'pom', x: 845, y: 610, t0: 1.55, s: 1, rot: 0.25, lx: 850, ly: 860, lab: 'DELIMA', sub: 'buah sunnah', who: 'kid', px: 845, py: 470 },
+    { k: 'mang', x: 215, y: 800, t0: 2.35, s: 1, rot: -0.15, lx: 215, ly: 1010, lab: 'MANGGIS', sub: 'ratu segala buah', who: 'worker', px: 195, py: 700 },
+    { k: 'noni', x: 880, y: 1270, t0: 3.0, s: 1, rot: 0.25, lx: 880, ly: 1470, lab: 'MENGKUDU', sub: 'buah herba tradisional', who: 'mom', px: 866, py: 1140 },
     { k: 'honey', x: 235, y: 1440, t0: 3.6, s: 1, rot: -0.1, lx: 235, ly: 1660, lab: 'MADU', sub: 'makanan sunnah', who: 'elder', px: 250, py: 1350 },
   ];
   for (const it of items) {
@@ -462,12 +462,12 @@ function sMansion(T) {
   T_(ctx, 'makanan sunnah', 60 + pw + 22, 345, `800 30px ${FS.mont}`, '#ffffff'); T_(ctx, '& herba pilihan', 60 + pw + 22, 387, `800 30px ${FS.mont}`, '#ffffff');
   ctx.restore();
   // chip
-  const ca = eb(P(t, 5.0, 5.5));
+  const ca = eb(P(t, 4.55, 5.05));
   if (ca > 0) {
     ctx.save(); ctx.translate(540, 1810); ctx.scale(ca, ca); pill(ctx, -470, -46, 940, 92, '#ffffff'); ctx.fillStyle = GREEN; ctx.font = `800 31px ${FS.mont}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('+ HERBA EKSKLUSIF DALAM & LUAR NEGARA', 0, 2); ctx.restore();
   }
-  const wp = P(t, 9.7, 10.2); if (wp > 0) { ctx.fillStyle = BEN[0].bg; ctx.beginPath(); ctx.arc(560, 1080, eio(wp) * 2100, 0, 7); ctx.fill(); }
+  const wp = P(t, 8.5, 9.0); if (wp > 0) { ctx.fillStyle = BEN[0].bg; ctx.beginPath(); ctx.arc(560, 1080, eio(wp) * 2100, 0, 7); ctx.fill(); }
 }
 
 // =============== SCENE 4: BENEFITS (lychee-juice poster style) 21.8 – 38.6 ===============
@@ -563,18 +563,18 @@ function sSuits(T) {
   if (sb > 0) { ctx.save(); ctx.translate(250, 690); ctx.rotate(-0.25); ctx.scale(sb, sb); starburst(0, 0, 150, 122, 16, '#2c3f12');
     T_(ctx, 'EXTRA', 0, -20, `${40 / CAP}px Anton`, '#f1e6d6', 'center'); T_(ctx, '50ML', 0, 58, `${62 / CAP}px Anton`, GOLD2, 'center'); ctx.restore(); }
   // people
-  const ppl = [['man', 230, 1460, 'LELAKI', 1.7], ['mom', 840, 1460, 'WANITA', 1.95], ['kid', 960, 1470, '', 2.2]];
+  const ppl = [['man', 230, 1460, 'LELAKI', 0.85], ['mom', 840, 1460, 'WANITA', 1.6], ['kid', 960, 1470, '', 2.25]];
   for (const [kd, x, y, lab, t0] of ppl) {
     const a = eb(P(t, t0, t0 + 0.4)); if (a <= 0) continue;
     ctx.save(); ctx.translate(x, y); ctx.scale(a, a); person(ctx, kd, kd === 'kid' ? 120 : 165, T); ctx.restore();
   }
   // bottom copy
-  const ta = P(t, 2.3, 2.7);
+  const ta = P(t, 0.8, 1.2);
   ctx.globalAlpha = ta;
   T_(ctx, 'Lelaki, wanita & kanak-kanak', 540, 1580, `800 44px ${FS.mont}`, '#2c3f12', 'center');
   T_(ctx, '5 tahun ke atas', 540, 1636, `800 44px ${FS.mont}`, '#2c3f12', 'center');
   ctx.globalAlpha = 1;
-  const bb = eo(P(t, 2.6, 3.0));
+  const bb = eo(P(t, 4.2, 4.55));
   if (bb > 0) { ctx.fillStyle = '#2c3f12'; const bw = 620 * bb; ctx.fillRect(540 - bw / 2, 1670, bw, 104); ctx.save(); ctx.beginPath(); ctx.rect(540 - bw / 2, 1670, bw, 104); ctx.clip(); T_(ctx, 'AMALAN HARIAN', 540, 1746, `${58 / CAP}px Anton`, '#f1e6d6', 'center'); ctx.restore(); }
   ctx.globalAlpha = hd; T_(ctx, 'e 400mL / 13.5 fl oz', 80, 1868, `700 32px ${FS.mont}`, '#f1e6d6'); T_(ctx, 'JRM Food Supplement', 1000, 1868, `700 32px ${FS.mont}`, '#f1e6d6', 'right'); ctx.globalAlpha = 1;
   const wp = P(t, 5.0, 5.4); if (wp > 0) { ctx.fillStyle = '#1c2c09'; ctx.beginPath(); ctx.arc(540, 1010, eio(wp) * 2100, 0, 7); ctx.fill(); }
@@ -611,13 +611,13 @@ function sCTA(T) {
     ctx.globalAlpha = P(t, 1.4 + i * 0.12, 1.7 + i * 0.12); T_(ctx, lab, x, y + 118, `700 34px ${FS.mont}`, '#f6efd9', 'center'); ctx.globalAlpha = 1;
   });
   // CTA button
-  const ba = eb(P(t, 1.9, 2.3)); if (ba > 0) {
-    const pulse = 1 + 0.04 * Math.sin(Math.max(0, t - 2.4) * 6);
+  const ba = eb(P(t, 3.75, 4.15)); if (ba > 0) {
+    const pulse = 1 + 0.04 * Math.sin(Math.max(0, t - 4.25) * 6);
     ctx.save(); ctx.translate(540, 1800); ctx.scale(ba * pulse, ba * pulse);
     const bg = ctx.createLinearGradient(0, -55, 0, 55); bg.addColorStop(0, '#ffe08a'); bg.addColorStop(1, '#d8920f');
     ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8; pill(ctx, -360, -56, 720, 112, bg); ctx.shadowColor = 'transparent';
     ctx.fillStyle = DGREEN; ctx.font = `${50 / CAP}px Anton`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText('DAPATKAN SEKARANG', 0, 25); ctx.restore();
-    const sh = P(t, 2.5, 3.1); if (sh > 0 && sh < 1) { ctx.save(); ctx.beginPath(); ctx.roundRect(180, 1744, 720, 112, 56); ctx.clip(); const x = lerp(100, 1000, sh); const g2 = ctx.createLinearGradient(x - 80, 0, x + 80, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,255,255,0.6)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g2; ctx.fillRect(x - 80, 1744, 160, 112); ctx.restore(); }
+    const sh = P(t, 4.3, 4.9); if (sh > 0 && sh < 1) { ctx.save(); ctx.beginPath(); ctx.roundRect(180, 1744, 720, 112, 56); ctx.clip(); const x = lerp(100, 1000, sh); const g2 = ctx.createLinearGradient(x - 80, 0, x + 80, 0); g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.5, 'rgba(255,255,255,0.6)'); g2.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g2; ctx.fillRect(x - 80, 1744, 160, 112); ctx.restore(); }
   }
   // sparkles
   const r = rng(3); for (let i = 0; i < 12; i++) { const x = r() * W, y = 500 + r() * 1000, ph = r() * 7; const a = Math.max(0, Math.sin(T * 2.2 + ph)) * P(t, 0.8, 1.4); star4(x, y, 18 * a, '#ffe7a0', ph); }
@@ -627,7 +627,7 @@ function sCTA(T) {
 // =============== dispatcher + init ===============
 function render(T) {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.filter = 'none';
-  if (T < 11.6) sMojito(T);
+  if (T < 12.8) sMojito(T);
   else if (T < 21.8) sMansion(T);
   else if (T < 38.6) sBenefits(T);
   else if (T < 44.0) sSuits(T);

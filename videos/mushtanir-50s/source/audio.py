@@ -152,12 +152,12 @@ add(whoosh(0.6), 5.0, 0, 0.35)
 add(impact(), 5.6, 0, 0.6); add(sparkle(), 5.7, 0.2, 0.18)
 add(pop(800), 6.45, 0.4, 0.2); add(pop(650), 7.25, 0.3, 0.25); add(ping(1568), 7.3, 0.3, 0.06)
 add(sparkle(), 8.1, -0.2, 0.1)
-add(whoosh(0.6), 11.0, 0, 0.4)
+add(whoosh(0.6), 12.2, 0, 0.4)
 # ingredients
-add(whoosh(1.0), 11.6, 0.3, 0.25)
-for i, tt in enumerate((12.2, 13.2, 14.2, 15.2)):
+add(whoosh(1.0), 12.8, 0.3, 0.25)
+for i, tt in enumerate((14.35, 15.15, 15.8, 16.4)):
     add(pop(520 + 90 * i), tt, (-0.4 if i % 2 else 0.4), 0.28); add(ping([1175, 1318, 1480, 1568][i]), tt + 0.25, 0, 0.06)
-add(pop(900), 16.6, 0, 0.25)
+add(pop(900), 17.35, 0, 0.25)
 add(whoosh(0.6), 21.25, 0, 0.4)
 # benefits
 for k in range(4):
@@ -172,13 +172,13 @@ add(whoosh(0.6), 38.1, 0, 0.4)
 # suits
 for i in range(6): add(pop(900 + 60 * i), 38.9 + i * 0.03, 0, 0.05)
 add(pop(500), 39.3, 0, 0.25); add(sparkle(), 39.7, 0, 0.1); add(stamp(), 39.85, 0, 0.3)
-for i, tt in enumerate((40.3, 40.55, 40.8)): add(pop(600 + 120 * i), tt, 0.3, 0.22)
-add(pop(400), 41.25, 0, 0.25)
+for i, tt in enumerate((39.45, 40.2, 40.85)): add(pop(600 + 120 * i), tt, 0.3, 0.22)
+add(pop(400), 42.8, 0, 0.25)
 add(whoosh(0.7), 43.4, 0, 0.35)
 # CTA
 add(impact(), 44.15, 0, 0.55); add(sparkle(), 44.5, 0, 0.15)
 for i in range(4): add(pop(600 + 100 * i), 45.2 + i * 0.12, (i - 1.5) * 0.3, 0.2)
-add(pop(900), 45.95, 0, 0.3); add(sparkle(1.0), 46.5, 0, 0.12)
+add(pop(900), 47.8, 0, 0.3); add(sparkle(1.0), 48.3, 0, 0.12)
 n = int(2.5 * SR)
 endc = sum(oud(mtof(m), n, 0.8) for m in (50, 57, 62, 66, 69, 74))
 add(endc, OFF + 20 * BAR, 0, 0.08); add(impact(), OFF + 20 * BAR, 0, 0.3)
