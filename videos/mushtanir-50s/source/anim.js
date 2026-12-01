@@ -222,6 +222,30 @@ function makeMang(S, open) {
   g.strokeStyle = '#5b4a22'; g.lineWidth = R * 0.08; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -R * 0.88); g.quadraticCurveTo(R * 0.04, -R * 1.05, R * 0.12, -R * 1.12); g.stroke();
   return c;
 }
+function makeNoni(S) { // buah mengkudu: lumpy pale yellow-green oval covered in eyes
+  const c = mk(S * 0.8, S * 1.1), g = c.getContext('2d'); g.translate(c.width / 2, c.height * 0.53); const rx = S * 0.3, ry = S * 0.44; const r = rng(17);
+  g.fillStyle = 'rgba(0,0,0,0.12)'; g.beginPath(); g.ellipse(S * 0.02, S * 0.03, rx * 1.02, ry * 1.01, 0, 0, 7); g.fill();
+  let gr = g.createRadialGradient(-rx * 0.4, -ry * 0.35, S * 0.03, 0, 0, ry * 1.1);
+  gr.addColorStop(0, '#fbf7d2'); gr.addColorStop(0.45, '#e2e3a0'); gr.addColorStop(1, '#a9b25a');
+  g.fillStyle = gr; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.fill();
+  g.save(); g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, 7); g.clip();
+  const cell = S * 0.075;
+  for (let yy = -ry; yy <= ry; yy += cell * 0.86) for (let xx = -rx; xx <= rx; xx += cell) {
+    const x = xx + ((Math.round(yy / (cell * 0.86)) & 1) ? cell / 2 : 0) + (r() - 0.5) * cell * 0.25, y = yy + (r() - 0.5) * cell * 0.25;
+    const d = (x / rx) ** 2 + (y / ry) ** 2; if (d > 1.05) continue;
+    const lit = clamp(0.75 - (x / rx) * 0.35 - (y / ry) * 0.35 - d * 0.3, 0, 1);
+    const bg = g.createRadialGradient(x - cell * 0.15, y - cell * 0.15, 1, x, y, cell * 0.6);
+    bg.addColorStop(0, `rgba(255,255,235,${0.25 + 0.5 * lit})`); bg.addColorStop(1, 'rgba(120,130,50,0.25)');
+    g.fillStyle = bg; g.beginPath(); g.ellipse(x, y, cell * 0.5, cell * 0.46, r() * 3, 0, 7); g.fill();
+    g.fillStyle = `rgba(95,70,30,${0.55 + 0.3 * (1 - lit)})`; g.beginPath(); g.ellipse(x, y, cell * 0.09, cell * 0.07, 0, 0, 7); g.fill();
+  }
+  g.restore();
+  g.fillStyle = 'rgba(255,255,255,0.45)'; g.beginPath(); g.ellipse(-rx * 0.45, -ry * 0.45, rx * 0.16, ry * 0.08, -0.6, 0, 7); g.fill();
+  const lg = g.createLinearGradient(0, -ry - S * 0.06, 0, -ry + S * 0.03); lg.addColorStop(0, '#6a8c2c'); lg.addColorStop(1, '#3f5e16');
+  g.fillStyle = lg; g.beginPath(); g.ellipse(0, -ry + S * 0.01, rx * 0.38, S * 0.035, 0, 0, 7); g.fill();
+  g.strokeStyle = '#5b4a22'; g.lineWidth = S * 0.03; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, -ry); g.quadraticCurveTo(S * 0.02, -ry - S * 0.06, S * 0.06, -ry - S * 0.08); g.stroke();
+  return c;
+}
 function makeComb(S) {
   const c = mk(S * 1.1, S * 0.9), g = c.getContext('2d'); const hr = S * 0.1; const cx0 = c.width / 2, cy0 = c.height / 2;
   g.save(); g.beginPath(); g.ellipse(cx0, cy0, S * 0.5, S * 0.38, -0.1, 0, 7); g.clip();
@@ -411,14 +435,14 @@ function sMansion(T) {
   const grow = eo(P(t, 0.0, 1.3)); if (grow > 0) ribbon(ribF, 0, grow, 150, 20, T * 0.7, 240);
   // drifting green beans + leaves
   const r = rng(12);
-  for (let i = 0; i < 7; i++) { const x = r() * W, y = 300 + r() * 1500, s = 0.25 + r() * 0.2, ph = r() * 7; const a = eo(P(t, 0.3 + i * 0.08, 0.8 + i * 0.08)); if (a > 0) spr(i % 3 ? IM.gbean : IM.leaf, x, y + Math.sin(T * 1.3 + ph) * 14, ph + T * 0.3, s * a); }
+  for (let i = 0; i < 7; i++) { const x = r() * W, y = 300 + r() * 1500, s = 0.25 + r() * 0.2, ph = r() * 7; const a = eo(P(t, 0.3 + i * 0.08, 0.8 + i * 0.08)); if (a > 0) spr(i % 3 ? IM.noniS : IM.leaf, x, y + Math.sin(T * 1.3 + ph) * 14, ph + T * 0.3, s * a); }
   // bottle
   const ba = eb(P(t, 0.1, 0.6));
   drawBottle(560, 1080 + Math.sin(T * 1.5) * 10 + (1 - ba) * 900, 0.78, -0.12 + Math.sin(T * 1.1) * 0.02, P(t, 6.0, 7.2), 'rgba(140,70,0,0.35)');
   const items = [
     { k: 'pom', x: 845, y: 610, t0: 0.6, s: 1, rot: 0.25, lx: 850, ly: 860, lab: 'DELIMA', sub: 'buah sunnah', who: 'kid', px: 845, py: 470 },
     { k: 'mang', x: 215, y: 800, t0: 1.6, s: 1, rot: -0.15, lx: 215, ly: 1010, lab: 'MANGGIS', sub: 'ratu segala buah', who: 'worker', px: 195, py: 700 },
-    { k: 'gbean', x: 880, y: 1290, t0: 2.6, s: 1, rot: 0.6, lx: 880, ly: 1460, lab: 'KOPI HIJAU', sub: 'biji kopi asli', who: 'mom', px: 880, py: 1195 },
+    { k: 'noni', x: 880, y: 1270, t0: 2.6, s: 1, rot: 0.25, lx: 880, ly: 1470, lab: 'MENGKUDU', sub: 'buah herba tradisional', who: 'mom', px: 866, py: 1140 },
     { k: 'honey', x: 235, y: 1440, t0: 3.6, s: 1, rot: -0.1, lx: 235, ly: 1660, lab: 'MADU', sub: 'makanan sunnah', who: 'elder', px: 250, py: 1350 },
   ];
   for (const it of items) {
@@ -426,7 +450,7 @@ function sMansion(T) {
     const fy = Math.sin(T * 1.6 + it.x) * 12, fr = Math.sin(T * 1.2 + it.y) * 0.05;
     if (it.k === 'pom') { spr(IM.pomW, it.x + 95, it.y + 70 + fy, 0.5 + fr, 0.55 * a); spr(IM.pomH, it.x, it.y + fy, it.rot + fr, a); }
     else if (it.k === 'mang') { spr(IM.mangW, it.x + 110, it.y + 90 + fy, -0.3, 0.6 * a); spr(IM.mangO, it.x, it.y + fy, it.rot + fr, a); }
-    else if (it.k === 'gbean') { spr(IM.gbeanB, it.x, it.y + fy, 1.4 + fr, a); spr(IM.gbean, it.x - 120, it.y + 70 + fy, 0.3, 0.55 * a); spr(IM.gbean, it.x + 40, it.y + 110 + fy, -0.9, 0.45 * a); }
+    else if (it.k === 'noni') { spr(IM.noniS, it.x - 125, it.y + 85 + fy, -0.5, 0.75 * a); spr(IM.noni, it.x, it.y + fy, it.rot + fr, a); }
     else { spr(IM.comb, it.x, it.y + fy, it.rot + fr, a); ctx.save(); ctx.translate(it.x + 70, it.y - 20 + fy); ctx.rotate(-0.35); spr(IM.dipper, 0, 0, 0, a); ctx.restore(); if (a >= 1) drip(it.x + 70 + 125, it.y + 5 + fy - 75 * 0.35 + 40, T, 60, 16); }
     if (t > it.t0 + 0.4) drawPerson(it.who, it.px, it.py + fy, it.who === 'worker' ? 88 : 96, T, it.k === 'pom' ? 0.15 : 0);
     label(it.lx, it.ly + fy, it.lab, it.sub, P(t, it.t0 + 0.25, it.t0 + 0.6));
@@ -470,7 +494,7 @@ function tiltText(b, lt, out) {
 function garnish(kind, x, y, s, T) {
   if (kind === 'pom') { spr(IM.pomH, x + 20, y - 10, 0.4, 0.42 * s); }
   else if (kind === 'mang') { spr(IM.mangO, x + 20, y - 10, -0.3, 0.45 * s); }
-  else if (kind === 'leaf') { spr(IM.leaf, x - 10, y - 20, -0.6, 0.8 * s); spr(IM.leafD, x + 40, y + 10, 0.7, 0.7 * s); spr(IM.gbean, x - 40, y + 40, 1.2, 0.45 * s); }
+  else if (kind === 'leaf') { spr(IM.leaf, x - 10, y - 20, -0.6, 0.8 * s); spr(IM.leafD, x + 40, y + 10, 0.7, 0.7 * s); spr(IM.noniS, x - 40, y + 40, 0.5, 0.75 * s); }
   else { spr(IM.comb, x + 10, y, 0.2, 0.45 * s); }
 }
 function callout(lines, x, y, align, col, a) {
@@ -578,12 +602,12 @@ function sCTA(T) {
   T_(ctx, 'HERBA & MAKANAN SUNNAH', 540, 412, `800 40px ${FS.mont}`, '#f6efd9', 'center');
   ctx.restore();
   // ingredient row
-  const row = [['pomW', 'Delima'], ['mangW', 'Manggis'], ['gbean', 'Kopi Hijau'], ['comb', 'Madu']];
+  const row = [['pomW', 'Delima'], ['mangW', 'Manggis'], ['noni', 'Mengkudu'], ['comb', 'Madu']];
   row.forEach(([k, lab], i) => {
     const a = eb(P(t, 1.2 + i * 0.12, 1.6 + i * 0.12)); if (a <= 0) return; const x = 165 + i * 250, y = 1580;
     ctx.fillStyle = 'rgba(246,239,217,0.12)'; ctx.beginPath(); ctx.arc(x, y, 78 * a, 0, 7); ctx.fill();
-    const sc = { pomW: 0.4, mangW: 0.45, gbean: 0.5, comb: 0.42 }[k];
-    spr(IM[k], x, y - 6, k === 'gbean' ? 1.2 : 0, sc * a);
+    const sc = { pomW: 0.4, mangW: 0.45, noni: 0.46, comb: 0.42 }[k];
+    spr(IM[k], x, y - 6, k === 'noni' ? 0.3 : 0, sc * a);
     ctx.globalAlpha = P(t, 1.4 + i * 0.12, 1.7 + i * 0.12); T_(ctx, lab, x, y + 118, `700 34px ${FS.mont}`, '#f6efd9', 'center'); ctx.globalAlpha = 1;
   });
   // CTA button
@@ -619,7 +643,7 @@ function render(T) {
   IM.speckle = makeSpeckle(); IM.dotbg = makeDotBg();
   IM.pomH = makePom(300, true); IM.pomW = makePom(300, false);
   IM.mangO = makeMang(280, true); IM.mangW = makeMang(280, false);
-  IM.gbean = makeBean(200, true); IM.gbeanB = makeBean(230, true);
+  IM.noni = makeNoni(300); IM.noniS = makeNoni(130);
   IM.comb = makeComb(280); IM.dipper = makeDipper(330); IM.tglass = makeTopGlass(150);
   IM.leaf = makeLeaf(150, false); IM.leafD = makeLeaf(130, true);
   window.READY = true;
