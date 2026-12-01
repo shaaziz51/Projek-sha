@@ -396,109 +396,103 @@ function sHook(t) {
   pill(ctx, W / 2 - 80, 1786, 160, 58, null, BLUE, 3); T_(ctx, 'kopi', W / 2, 1826, `36px ${FS.serif}`, BLUE, 'center');
   ctx.globalAlpha = 1;
   // wipe to beige
-  const wp = P(t, 4.8, 5.15); if (wp > 0) { ctx.fillStyle = '#e3d9cc'; ctx.beginPath(); ctx.arc(780, 1300, eio(wp) * 2300, 0, 7); ctx.fill(); }
+  const wp = P(t, 4.8, 5.15); if (wp > 0) { ctx.fillStyle = '#dacebe'; ctx.beginPath(); ctx.arc(720, 1300, eio(wp) * 2300, 0, 7); ctx.fill(); }
 }
 
-// =============== SCENE 2: POUR (coffee-lovers illustration) 5.15 – 10.3 ===============
-let BLOBS, ICE2;
-function makeBlobs() {
-  const r = rng(42); const out = [];
-  const gx0 = 600, gx1 = 960, gy0 = 1100, gy1 = 1700;
-  const dark = ['#24110a', '#3b1d0e', '#5a2c12', '#7a3a14'];
-  for (let i = 0; i < 26; i++) out.push({ x: gx0 + r() * (gx1 - gx0), y: gy0 + 120 + r() * (gy1 - gy0 - 100), r: 50 + r() * 80, col: dark[Math.floor(r() * 4)], seed: i, at: -1 });
-  const milk = ['#f3ebdf', '#e9d2b4', '#c98a4b', '#b8682a', '#efe3cf', '#dcb07a'];
-  for (let i = 0; i < 34; i++) {
-    const y = gy0 + Math.pow(r(), 1.3) * (gy1 - gy0 - 60);
-    out.push({ x: 780 + (r() - 0.5) * 330, y, r: 30 + r() * 75, col: milk[Math.floor(r() * milk.length)], seed: 100 + i, at: 1.15 + (y - gy0) / (gy1 - gy0) * 2.6 + r() * 0.4 });
-  }
-  return out;
+// =============== SCENE 2: POUR (original picture, realistic milk pour) 5.15 – 10.3 ===============
+// Plates come from prep_pour.py. The glass region is composited per pixel: dark coffee (before) -> milk (after),
+// following an arrival-time map, with a decaying swirl so the milk clouds move as they spread.
+const PR = { x: 470, y: 980, w: 504, h: 890 };   // glass region in 1080x1920 space
+const SPOUT = [714, 546], ENTRY = [715, 1010];
+let PB, PA, PARR, PFLOW, POUT, POUTC, PREG;
+function initPour() {
+  const grab = img => { const c = mk(W, H), g = c.getContext('2d'); g.drawImage(img, 0, 0); return g.getImageData(PR.x, PR.y, PR.w, PR.h).data; };
+  PB = grab(IM.pourBefore); PA = grab(IM.pourAfter);
+  const ar = grab(IM.pourArr), fl = grab(IM.pourFlow);
+  const n = PR.w * PR.h; PARR = new Float32Array(n); PFLOW = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) { PARR[i] = ar[i * 4] / 255 + ((i * 7919) % 97) / 97 / 255; PFLOW[i * 2] = (fl[i * 4] - 128) / 127; PFLOW[i * 2 + 1] = (fl[i * 4 + 1] - 128) / 127; }
+  POUTC = mk(PR.w, PR.h); PREG = POUTC.getContext('2d'); POUT = PREG.createImageData(PR.w, PR.h);
 }
-function blobPath(g, b, sc, t) {
-  const r = rng(b.seed); const n = 12; const ph = r() * 7; const pts = [];
-  for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2; const rr = b.r * sc * (0.65 + 0.5 * r() + 0.08 * Math.sin(t * 1.5 + ph + i)); pts.push([b.x + Math.cos(a) * rr * 1.15, b.y + Math.sin(a) * rr * 0.8 + (b.at > 0 ? 0 : 0)]); }
-  g.beginPath(); const m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-  let s = m(pts[n - 1], pts[0]); g.moveTo(...s);
-  for (let i = 0; i < n; i++) { const q = m(pts[i], pts[(i + 1) % n]); g.quadraticCurveTo(pts[i][0], pts[i][1], q[0], q[1]); }
+function pourGlass(tau, t) {
+  const o = POUT.data, w = PR.w, h = PR.h; const ca = Math.cos(t * 0.9), sa = Math.sin(t * 0.9);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    const age = tau - PARR[i]; const j = i * 4;
+    if (age <= -0.04) { o[j] = PB[j]; o[j + 1] = PB[j + 1]; o[j + 2] = PB[j + 2]; o[j + 3] = 255; continue; }
+    const m = clamp((age + 0.04) / 0.1);
+    const A = 26 * Math.exp(-Math.max(0, age) * 3.2) + 2.5;
+    const fx = PFLOW[i * 2], fy = PFLOW[i * 2 + 1];
+    let sx = x + A * (fx * ca - fy * sa), sy = y + A * (fx * sa + fy * ca) - 18 * Math.exp(-Math.max(0, age) * 4);
+    sx = sx < 0 ? 0 : sx > w - 1 ? w - 1 : sx | 0; sy = sy < 0 ? 0 : sy > h - 1 ? h - 1 : sy | 0;
+    const k = (sy * w + sx) * 4;
+    const glowk = age < 0.06 ? (1 - Math.abs(age - 0.01) / 0.07) * 0.18 : 0;
+    for (let c = 0; c < 3; c++) { let v = PB[j + c] + (PA[k + c] - PB[j + c]) * m; v += (250 - v) * glowk * m; o[j + c] = v; }
+    o[j + 3] = 255;
+  }
+  PREG.putImageData(POUT, 0, 0); return POUTC;
+}
+function milkStream(t, a0, a1) { // a0: head progress, a1: tail progress (0..1 along the fall)
+  const [sx, sy] = SPOUT, [ex, ey] = ENTRY; if (a0 <= a1) return;
+  const yA = lerp(sy, ey, a1), yB = lerp(sy, ey, a0);
+  const xAt = y => { const k = (y - sy) / (ey - sy); return sx + (ex - sx) * k + Math.sin(y * 0.045 - t * 31) * 1.3 * k + Math.sin(y * 0.013 + t * 9) * 0.8 * k; };
+  const wAt = y => { const k = (y - sy) / (ey - sy); return lerp(36, 23, Math.sqrt(clamp(k))) * (1 + 0.04 * Math.sin(y * 0.09 - t * 40)); };
+  const N = 60, L = [], R = [];
+  for (let i = 0; i <= N; i++) { const y = lerp(yA, yB, i / N); let ww = wAt(y); if (i === N && a0 < 1) ww *= 0.7; L.push([xAt(y) - ww / 2, y]); R.push([xAt(y) + ww / 2, y]); }
+  const shape = () => { ctx.beginPath(); ctx.moveTo(...L[0]); for (const p of L) ctx.lineTo(...p); for (let i = R.length - 1; i >= 0; i--) ctx.lineTo(...R[i]); ctx.closePath(); };
+  ctx.save();
+  ctx.shadowColor = 'rgba(70,45,20,0.18)'; ctx.shadowBlur = 10; ctx.shadowOffsetX = 5;
+  const gr = ctx.createLinearGradient(sx - 16, 0, sx + 16, 0);
+  gr.addColorStop(0, '#d9ccb4'); gr.addColorStop(0.22, '#f6efe0'); gr.addColorStop(0.42, '#fffdf7'); gr.addColorStop(0.75, '#efe5d1'); gr.addColorStop(1, '#c9b89b');
+  shape(); ctx.fillStyle = gr; ctx.fill();
+  ctx.restore();
+  ctx.save(); shape(); ctx.clip();
+  // flowing highlights
+  ctx.lineCap = 'round';
+  for (const [off, wd, al, dash, sp] of [[-0.18, 3.2, 0.95, [60, 34], 1400], [0.12, 1.6, 0.55, [22, 40], 1900], [0.3, 2.2, 0.18, [90, 30], 1200]]) {
+    ctx.strokeStyle = off > 0.25 ? `rgba(120,95,60,${al})` : `rgba(255,255,255,${al})`; ctx.lineWidth = wd; ctx.setLineDash(dash); ctx.lineDashOffset = -t * sp;
+    ctx.beginPath(); for (let i = 0; i <= N; i++) { const y = lerp(yA, yB, i / N); const x = xAt(y) + wAt(y) * off; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+  }
+  ctx.setLineDash([]); ctx.restore();
+  // rounded head while falling
+  if (a0 < 1) { const y = yB, x = xAt(y), ww = wAt(y) * 0.62; const g2 = ctx.createRadialGradient(x - ww * 0.3, y - ww * 0.3, 1, x, y, ww); g2.addColorStop(0, '#ffffff'); g2.addColorStop(1, '#e3d6bd'); ctx.fillStyle = g2; ctx.beginPath(); ctx.ellipse(x, y, ww, ww * 1.25, 0, 0, 7); ctx.fill(); }
+}
+function entrySplash(t, on) { // ripples + bubbles where the stream meets the coffee
+  const [ex, ey] = ENTRY;
+  for (let k = 0; k < 4; k++) {
+    const ph = ((t * 2.6 + k / 4) % 1);
+    ctx.strokeStyle = `rgba(250,240,222,${0.55 * (1 - ph) * on})`; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.ellipse(ex, ey + 4, 14 + ph * 70, 3 + ph * 9, 0, 0, 7); ctx.stroke();
+  }
+  const r = rng(Math.floor(t * 20));
+  for (let k = 0; k < 6; k++) { ctx.fillStyle = `rgba(255,250,240,${0.8 * on})`; ctx.beginPath(); ctx.arc(ex + (r() - 0.5) * 50, ey + (r() - 0.3) * 10, 1.5 + r() * 3, 0, 7); ctx.fill(); }
+  const g = ctx.createRadialGradient(ex, ey + 2, 2, ex, ey + 2, 34); g.addColorStop(0, `rgba(255,252,244,${0.9 * on})`); g.addColorStop(1, 'rgba(255,252,244,0)');
+  ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(ex, ey + 2, 34, 11, 0, 0, 7); ctx.fill();
 }
 function sPour(t) {
   const zo = P(t, 4.6, 5.15);
   ctx.save();
-  if (zo > 0) { const z = 1 + ei(zo) * 1.4; ctx.translate(780, 1350); ctx.scale(z, z); ctx.translate(-780, -1350); }
-  ctx.fillStyle = '#e3d9cc'; ctx.fillRect(-200, -200, W + 400, H + 400);
-  ctx.globalAlpha = 0.07; ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(PAPER, 0, 0, W, H); ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  ctx.fillStyle = '#eeece9'; ctx.fillRect(0, 0, 34, H); ctx.fillRect(W - 34, 0, 34, H);
-  // ---- glass ----
-  const gx0 = 600, gx1 = 960, gy0 = 1060, gy1 = 1720; const gin = eo(P(t, 0.0, 0.7));
-  ctx.save(); ctx.translate(0, (1 - gin) * 900);
-  const glassPath = () => { ctx.beginPath(); ctx.moveTo(gx0, gy0); ctx.lineTo(gx0 + 6, gy1 - 40); ctx.quadraticCurveTo(gx0 + 8, gy1, gx0 + 50, gy1); ctx.lineTo(gx1 - 50, gy1); ctx.quadraticCurveTo(gx1 - 8, gy1, gx1 - 6, gy1 - 40); ctx.lineTo(gx1, gy0); ctx.closePath(); };
-  glassPath(); ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fill();
-  ctx.save(); glassPath(); ctx.clip();
-  ctx.fillStyle = '#2a140a'; ctx.fillRect(gx0, gy0 + 50, gx1 - gx0, gy1 - gy0);
-  for (const b of BLOBS) {
-    let sc = 1; if (b.at > 0) { sc = eo(P(t, b.at, b.at + 0.7)); if (sc <= 0) continue; }
-    blobPath(ctx, b, sc, t); ctx.fillStyle = b.col; ctx.fill();
-  }
-  // ice
-  for (const [x, y, s, a] of ICE2) { ctx.save(); ctx.translate(x, y + Math.sin(t * 2 + x) * 4); ctx.rotate(a); ctx.fillStyle = 'rgba(245,240,232,0.55)'; ctx.fillRect(-s / 2, -s / 2, s, s); ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillRect(-s / 2, -s / 2, s * 0.25, s); ctx.restore(); }
-  ctx.fillStyle = 'rgba(255,255,255,0.22)'; ctx.fillRect(gx0 + 22, gy0, 26, gy1 - gy0); ctx.fillRect(gx1 - 70, gy0, 12, gy1 - gy0);
-  ctx.restore();
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 6; glassPath(); ctx.stroke();
-  ctx.beginPath(); ctx.ellipse((gx0 + gx1) / 2, gy0, (gx1 - gx0) / 2, 16, 0, 0, 7); ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.restore();
-  // ---- pitcher ----
-  const pin = eo(P(t, 0.15, 0.9)); const rot = lerp(0.05, 0.62, eio(P(t, 0.5, 1.15))) - 0.25 * ei(P(t, 4.2, 4.7));
-  const px = 430 - (1 - pin) * 700, py = 420 - (1 - pin) * 300;
-  ctx.save(); ctx.translate(px, py); ctx.rotate(rot);
-  // arm + hand
-  ctx.save(); ctx.translate(-225, -175); ctx.rotate(-rot * 0.85);
-  ctx.fillStyle = '#d29571'; ctx.beginPath(); ctx.moveTo(-62, 10); ctx.bezierCurveTo(-80, -300, -60, -600, -95, -900); ctx.lineTo(70, -900); ctx.bezierCurveTo(50, -600, 55, -300, 52, 10); ctx.quadraticCurveTo(0, 40, -62, 10); ctx.fill();
-  ctx.fillStyle = '#b97753'; ctx.beginPath(); ctx.moveTo(-62, 10); ctx.bezierCurveTo(-80, -300, -60, -600, -95, -900); ctx.lineTo(-55, -900); ctx.bezierCurveTo(-30, -600, -45, -300, -30, 20); ctx.closePath(); ctx.fill();
-  ctx.restore();
-  // handle
-  ctx.strokeStyle = '#b8a28c'; ctx.lineWidth = 46; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(-205, -150); ctx.bezierCurveTo(-380, -170, -380, 90, -215, 110); ctx.stroke();
-  ctx.strokeStyle = '#d9c9b8'; ctx.lineWidth = 18; ctx.beginPath(); ctx.moveTo(-215, -140); ctx.bezierCurveTo(-360, -150, -360, 70, -220, 95); ctx.stroke();
-  // body
-  const body = () => { ctx.beginPath(); ctx.moveTo(-200, -200); ctx.lineTo(230, -200); ctx.lineTo(305, -232); ctx.quadraticCurveTo(290, -170, 240, -150); ctx.quadraticCurveTo(250, 80, 175, 250); ctx.lineTo(-170, 250); ctx.quadraticCurveTo(-245, 60, -200, -200); ctx.closePath(); };
-  body(); ctx.fillStyle = '#cdbca8'; ctx.fill();
-  ctx.save(); body(); ctx.clip();
-  const bands = [[-260, '#8d735c'], [-150, '#a88f77'], [-60, '#c8b5a0'], [30, '#e6dccf'], [110, '#f6f1ea'], [170, '#dccdbc'], [215, '#b39a82']];
-  for (const [x, col] of bands) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, -260); ctx.bezierCurveTo(x + 40, -50, x - 30, 120, x + 20, 300); ctx.lineTo(400, 300); ctx.lineTo(400, -260); ctx.closePath(); ctx.fill(); }
-  ctx.restore();
-  ctx.fillStyle = '#efe5c9'; ctx.beginPath(); ctx.ellipse(40, -200, 222, 34, -0.05, 0, 7); ctx.fill();
-  ctx.fillStyle = '#f9f3dc'; ctx.beginPath(); ctx.ellipse(70, -204, 150, 20, -0.05, 0, 7); ctx.fill();
-  ctx.strokeStyle = '#efe8df'; ctx.lineWidth = 10; ctx.beginPath(); ctx.ellipse(40, -200, 226, 36, -0.05, 0, 7); ctx.stroke();
-  // fingers over handle
-  for (let k = 0; k < 3; k++) { ctx.fillStyle = k % 2 ? '#c88660' : '#d89c78'; ctx.beginPath(); ctx.roundRect(-262 + k * 4, -190 + k * 34, 92, 32, 16); ctx.fill(); ctx.fillStyle = '#fbfbfb'; ctx.beginPath(); ctx.ellipse(-180 + k * 4, -174 + k * 34, 15, 11, 0, 0, 7); ctx.fill(); }
-  ctx.restore();
-  // ---- stream ----
-  const cs = Math.cos(rot), sn = Math.sin(rot);
-  const spx = px + cs * 305 - sn * (-232), spy = py + sn * 305 + cs * (-232);
-  const s0 = P(t, 1.05, 1.4), s1 = P(t, 4.25, 4.6);
-  if (s0 > 0 && s1 < 1) {
-    const yEnd = gy0 + 30 + (1 - gin) * 900; const yA = lerp(spy, yEnd, s1), yB = lerp(spy, yEnd, s0);
-    const xAt = y => { const k = (y - spy) / (yEnd - spy); return lerp(spx, 790, k * k); };
-    for (const [w, col] of [[22, '#e9dcc1'], [10, '#fbf6ea']]) {
-      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.beginPath();
-      for (let i = 0; i <= 30; i++) { const y = lerp(yA, yB, i / 30); const x = xAt(y) + Math.sin(y * 0.05 + t * 20) * 1.5; i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
-      ctx.stroke();
-    }
-  }
-  // ---- typography ----
-  const kx = 92, ky = 880, fs = 176;
+  const kb = 1.0 + 0.045 * eio(P(t, 0, 4.6)) + ei(zo) * 1.4; const zc = [720, 1300 + 100 * zo];
+  ctx.translate(zc[0], zc[1]); ctx.scale(kb, kb); ctx.translate(-zc[0], -zc[1]);
+  ctx.drawImage(IM.pourAfter, 0, 0, W, H);
+  const tau = (t - 0.62) / 3.3;
+  ctx.drawImage(pourGlass(tau, t), PR.x, PR.y);
+  // stream: head falls with gravity from 0.35s, flows until 3.9s, tail then falls away
+  const fall = 0.3, s0 = P(t, 0.35, 0.35 + fall), s1 = P(t, 3.9, 3.9 + fall);
+  milkStream(t, s0 * s0, s1 * s1);
+  const on = P(t, 0.6, 0.75) * (1 - P(t, 4.1, 4.5)); if (on > 0) entrySplash(t, on);
+  // typography (replaces the original text, same spot)
+  const kx = 112, ky = 900, fs = 176;
   ctx.font = `${fs}px ${FS.serif}`;
   const letters = ['K', 'O', 'P', 'I']; let x = kx; const xs = [];
   for (const l of letters) { xs.push(x); x += ctx.measureText(l).width + 4; }
-  const pW = ctx.measureText('P').width, pcx = xs[2] + pW / 2;
+  const pcx = xs[2] + ctx.measureText('P').width / 2;
   letters.forEach((l, i) => { const a = eb(P(t, 0.5 + i * 0.12, 0.85 + i * 0.12)); if (a <= 0) return; ctx.save(); ctx.translate(xs[i], ky - (1 - a) * 80); ctx.globalAlpha = clamp(a); T_(ctx, l, 0, 0, `${fs}px ${FS.serif}`, '#4a4a4c'); ctx.restore(); });
   const vs = 'ENCINTA';
   for (let i = 0; i < vs.length; i++) { const a = eo(P(t, 1.2 + i * 0.13, 1.6 + i * 0.13)); if (a <= 0) continue; ctx.globalAlpha = a; T_(ctx, vs[i], pcx, ky + 108 + i * 104 + (1 - a) * 40, `100px ${FS.serif}`, '#8d8e92', 'center'); }
-  ctx.globalAlpha = 1;
-  const ca = P(t, 2.6, 3.2); ctx.globalAlpha = ca;
-  T_(ctx, 'Kopi kegemaran semua generasi —', 70, 1800, `600 32px ${FS.mont}`, '#5e554b');
-  T_(ctx, 'kini dengan kebaikan herba.', 70, 1846, `600 32px ${FS.mont}`, '#5e554b');
+  ctx.globalAlpha = P(t, 2.6, 3.2);
+  ['Kopi kegemaran', 'semua generasi —', 'kini dengan herba.'].forEach((s, i) => T_(ctx, s, 120, 1730 + i * 40, `600 30px ${FS.mont}`, '#5e554b'));
   ctx.globalAlpha = 1;
   ctx.restore();
-  if (zo > 0) { ctx.fillStyle = '#5a2a0e'; ctx.beginPath(); ctx.arc(780, 1350, ei(zo) * 2400, 0, 7); ctx.fill(); }
+  if (zo > 0) { ctx.fillStyle = '#5a2a0e'; ctx.beginPath(); ctx.arc(720, 1420, ei(zo) * 2400, 0, 7); ctx.fill(); }
 }
 
 // =============== SCENE 3: POUCH REVEAL (cafe orange) 10.3 – 15.4 ===============
@@ -837,12 +831,13 @@ function render(T) {
 (async () => {
   await Promise.all(['40px "DM Serif Display"', 'italic 40px "DM Serif Display"', '100px Anton', '500 30px Montserrat', '600 30px Montserrat', '700 30px Montserrat', '800 30px Montserrat', '40px "Noto Color Emoji"'].map(f => document.fonts.load(f, 'Aa⚡🧠🌿')));
   const m = ctx; m.font = '100px Anton'; CAP = m.measureText('H').actualBoundingBoxAscent / 100;
-  IM.pouch = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = 'assets/pouch.png'; });
+  const load = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
+  IM.pouch = await load('assets/pouch.png');
+  [IM.pourAfter, IM.pourBefore, IM.pourArr, IM.pourFlow] = await Promise.all(['pour_after', 'pour_before', 'pour_arrival', 'pour_flow'].map(n => load('assets/' + n + '.png')));
+  initPour();
   POUCHC = mk(IM.pouch.width, IM.pouch.height); PG = POUCHC.getContext('2d');
   IM.bean = makeBean(200); IM.beanBig = makeBean(300);
   CUPS = { small: makeCupTop(165, 'black'), black: makeCupTop(190, 'black'), black2: makeCupTop(215, 'black'), latte: makeCupTop(205, 'latte'), kopi: makeCupTop(195, 'kopi') };
-  PAPER = makePaper(); BLOBS = makeBlobs();
-  ICE2 = [[680, 1130, 70, 0.2], [830, 1150, 80, -0.3], [900, 1200, 60, 0.5]];
   BRAIN = makeBrain(640); KCUP = makeKraftCup(320);
   CLUSTER = makeCherryCluster(250);
   HERB = { ginkgo: makeGinkgo(240), bacopa: makeBacopa(270), ginseng: makeGinseng(270), cohosh: makeCohosh(300), maca: makeMaca(230) };
