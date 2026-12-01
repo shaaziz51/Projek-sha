@@ -1,5 +1,5 @@
 // Mushtanir – 50s vertical ad. Deterministic: render(T) draws the frame at T seconds.
-const W = 1080, H = 1920, DUR = 50;
+const W = 1080, H = 1920, DUR = 48.5;
 const cv = document.getElementById('c'), ctx = cv.getContext('2d');
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const P = (t, a, b) => clamp((t - a) / (b - a));
@@ -625,7 +625,11 @@ function sCTA(T) {
 }
 
 // =============== dispatcher + init ===============
-function render(T) {
+// video time (matched to Nurin's voiceover) -> original animation time, piecewise linear between voice cues
+const ANCH = [[0,0],[0.2,0.2],[1.4,1.6],[2.6,3.6],[3.8,4.9],[5.0,6.4],[5.7,7.3],[6.6,8.56],[7.75,9.89],[12.8,14.85],[13.05,15.0],[14.35,16.3],[15.15,17.2],[15.8,17.85],[16.4,18.55],[17.35,19.05],[21.98,22.6],[26.12,25.55],[30.32,28.9],[34.42,31.93],[38.78,36.43],[39.45,37.1],[40.2,37.8],[40.85,38.6],[42.8,40.7],[44.4,42.28],[47.75,45.98],[50.0,48.5]];
+function warp(T) { for (let i = 1; i < ANCH.length; i++) if (T <= ANCH[i][1] || i === ANCH.length - 1) { const [o0, n0] = ANCH[i - 1], [o1, n1] = ANCH[i]; return o0 + (T - n0) * (o1 - o0) / (n1 - n0); } }
+function render(Tv) {
+  const T = warp(Tv);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowColor = 'transparent'; ctx.filter = 'none';
   if (T < 12.8) sMojito(T);
   else if (T < 21.8) sMansion(T);

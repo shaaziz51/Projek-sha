@@ -20,7 +20,7 @@ const srv = http.createServer((q, s) => { const f = path.join(ROOT, decodeURICom
   } else {
     const out = process.argv[3] || 'video.mp4';
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '17', '-preset', 'medium', out], { stdio: ['pipe', 'inherit', 'inherit'] });
-    const N = 50 * 30; const t0 = Date.now();
+    const N = Math.round(48.5 * 30); const t0 = Date.now();
     for (let f = 0; f < N; f++) {
       const d = await p.evaluate(t => { render(t); return cv.toDataURL('image/jpeg', 0.94); }, f / 30);
       if (!ff.stdin.write(Buffer.from(d.split(',')[1], 'base64'))) await new Promise(r => ff.stdin.once('drain', r));

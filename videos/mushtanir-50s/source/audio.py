@@ -1,6 +1,7 @@
 import numpy as np, wave
 from scipy.signal import lfilter, butter
-SR = 44100; DUR = 50.0; N = int(SR * DUR)
+from cues import Wt
+SR = 44100; DUR = 48.5; N = int(SR * DUR)
 L = np.zeros(N); R = np.zeros(N)
 rng = np.random.default_rng(3)
 def add(sig, t, pan=0.0, g=1.0):
@@ -44,15 +45,15 @@ def hat(d=0.05):
 D_, T_, K, C, Hh = doum(), tek(), kick(), clap(), hat()
 
 def section(t):
-    if t < 5.6: return 'hook'
-    if t < 38.6: return 'full'
-    if t < 44.0: return 'soft'
+    if t < Wt(5.6): return 'hook'
+    if t < Wt(38.6): return 'full'
+    if t < Wt(44.0): return 'soft'
     return 'end'
 
 # ----- pads + bass -----
 for b in range(0, 21):
     t0 = OFF + b * BAR
-    if t0 > 48.6: break
+    if t0 > Wt(48.6): break
     ch = prog[b % 4]; sec = section(t0 + 0.01); n = int(BAR * SR) + int(0.6 * SR); t = np.arange(n) / SR
     pad = sum(np.sin(2 * np.pi * mtof(m - 12) * t) + 0.35 * np.sin(2 * np.pi * mtof(m) * t * 1.004) + 0.2 * np.sin(2 * np.pi * mtof(m) * t * 0.996) for m in ch)
     pad *= np.minimum(1, t / 0.3) * np.minimum(1, (n / SR - t) / 0.5)
@@ -61,7 +62,7 @@ for b in range(0, 21):
         for k in range(8):
             if k in (1, 4): continue
             tt = t0 + k * BEAT / 2
-            if tt > 48.6: continue
+            if tt > Wt(48.6): continue
             m = roots[b % 4] + (12 if k == 6 else 0); nn = int(0.28 * SR); tb = np.arange(nn) / SR
             sig = np.tanh(1.6 * (np.sin(2 * np.pi * mtof(m) * tb) + 0.4 * np.sin(4 * np.pi * mtof(m) * tb))) * env(nn, 0.004, 0.2)
             add(sig, tt, 0, 0.2)
@@ -70,12 +71,12 @@ pat = {0: 'D', 1: 'T', 3: 'T', 4: 'D', 6: 'T'}
 for b in range(0, 21):
     for e8 in range(8):
         tt = OFF + b * BAR + e8 * BEAT / 2; sec = section(tt)
-        if tt > 48.7: continue
+        if tt > Wt(48.7): continue
         if sec == 'hook':
             if tt < 0.15: continue
             if e8 in pat: add(D_ if pat[e8] == 'D' else T_, tt, 0.15 if pat[e8] == 'T' else 0, 0.45 if pat[e8] == 'D' else 0.22)
             continue
-        if 37.9 < tt < 38.6 or 43.4 < tt < 44.0: continue
+        if Wt(37.9) < tt < Wt(38.6) or Wt(43.4) < tt < Wt(44.0): continue
         if e8 in pat: add(D_ if pat[e8] == 'D' else T_, tt, 0.2 if pat[e8] == 'T' else 0, 0.4 if pat[e8] == 'D' else 0.25)
         else: add(tek(0.5), tt, -0.3, 0.12)
         if sec == 'soft': continue
@@ -84,16 +85,16 @@ for b in range(0, 21):
         add(Hh, tt + BEAT / 4, 0.35, 0.07)
 # ----- oud melody -----
 mel = [74, 72, 70, 69, 70, 69, 67, 66, 67, 66, 63, 62, 63, 66, 67, 69]
-for i in range(int((5.6 - OFF) / (BEAT / 2)), int((48.0 - OFF) / (BEAT / 2))):
+for i in range(int((Wt(5.6) - OFF) / (BEAT / 2)), int((Wt(48.0) - OFF) / (BEAT / 2))):
     t0 = OFF + i * BEAT / 2; sec = section(t0)
-    if 21.2 < t0 < 21.8 or 37.9 < t0 < 38.6 or 43.4 < t0 < 44.0: continue
+    if Wt(21.2) < t0 < Wt(21.8) or Wt(37.9) < t0 < Wt(38.6) or Wt(43.4) < t0 < Wt(44.0): continue
     if sec == 'soft' and i % 2: continue
     if i % 8 in (3, 7): continue
     m = mel[(i // 1) % 16] - (12 if sec == 'soft' else 0)
     add(oud(mtof(m), int(0.7 * SR)), t0, 0.3 if i % 2 else -0.3, 0.05)
 # hook: slow oud phrases on the word flips
 for t0, m in ((0.2, 62), (1.4, 63), (2.6, 66), (3.8, 67)):
-    add(oud(mtof(m - 12), int(1.2 * SR), 0.8), t0, -0.2, 0.09); add(oud(mtof(m), int(1.0 * SR)), t0 + 0.3, 0.2, 0.05)
+    add(oud(mtof(m - 12), int(1.2 * SR), 0.8), Wt(t0), -0.2, 0.09); add(oud(mtof(m), int(1.0 * SR)), Wt(t0) + 0.3, 0.2, 0.05)
 
 # ----- SFX -----
 def whoosh(d=0.6, g=1.0):
@@ -141,47 +142,48 @@ def sparkle(d=0.8):
     return out
 
 
+addw = lambda sig, t, pan=0.0, g=1.0: add(sig, Wt(t), pan, g)
 # hook
 for t0 in (0.2, 1.4, 2.6, 3.8):
-    for r in range(8): add(pop(380 + 40 * r), t0 + r * 0.035, (r % 2 - 0.5) * 0.6, 0.05)
-    add(stamp(), t0, 0, 0.35)
-add(pop(700), 0.55, -0.4, 0.2)
-add(riser(0.9), 4.2, 0, 0.35)
-for r in range(8): add(pop(600 + 50 * r), 5.0 + r * 0.035, 0, 0.06)
-add(whoosh(0.6), 5.0, 0, 0.35)
-add(impact(), 5.6, 0, 0.6); add(sparkle(), 5.7, 0.2, 0.18)
-add(pop(800), 6.45, 0.4, 0.2); add(pop(650), 7.25, 0.3, 0.25); add(ping(1568), 7.3, 0.3, 0.06)
-add(sparkle(), 8.1, -0.2, 0.1)
-add(whoosh(0.6), 12.2, 0, 0.4)
+    for r in range(8): addw(pop(380 + 40 * r), t0 + r * 0.035, (r % 2 - 0.5) * 0.6, 0.05)
+    addw(stamp(), t0, 0, 0.35)
+addw(pop(700), 0.55, -0.4, 0.2)
+addw(riser(0.9), 4.2, 0, 0.35)
+for r in range(8): addw(pop(600 + 50 * r), 5.0 + r * 0.035, 0, 0.06)
+addw(whoosh(0.6), 5.0, 0, 0.35)
+addw(impact(), 5.6, 0, 0.6); addw(sparkle(), 5.7, 0.2, 0.18)
+addw(pop(800), 6.45, 0.4, 0.2); addw(pop(650), 7.25, 0.3, 0.25); addw(ping(1568), 7.3, 0.3, 0.06)
+addw(sparkle(), 8.1, -0.2, 0.1)
+addw(whoosh(0.6), 12.2, 0, 0.4)
 # ingredients
-add(whoosh(1.0), 12.8, 0.3, 0.25)
+addw(whoosh(1.0), 12.8, 0.3, 0.25)
 for i, tt in enumerate((14.35, 15.15, 15.8, 16.4)):
-    add(pop(520 + 90 * i), tt, (-0.4 if i % 2 else 0.4), 0.28); add(ping([1175, 1318, 1480, 1568][i]), tt + 0.25, 0, 0.06)
-add(pop(900), 17.35, 0, 0.25)
-add(whoosh(0.6), 21.25, 0, 0.4)
+    addw(pop(520 + 90 * i), tt, (-0.4 if i % 2 else 0.4), 0.28); addw(ping([1175, 1318, 1480, 1568][i]), tt + 0.25, 0, 0.06)
+addw(pop(900), 17.35, 0, 0.25)
+addw(whoosh(0.6), 21.25, 0, 0.4)
 # benefits
 for k in range(4):
     b0 = 21.8 + 4.2 * k
-    if k: add(whoosh(0.5), b0 - 0.05, 0, 0.3)
-    for j in range(3): add(stamp(), b0 + 0.15 + j * 0.06, 0, 0.18)
-    add(pop(700), b0 + 0.3, -0.4, 0.2)
+    if k: addw(whoosh(0.5), b0 - 0.05, 0, 0.3)
+    for j in range(3): addw(stamp(), b0 + 0.15 + j * 0.06, 0, 0.18)
+    addw(pop(700), b0 + 0.3, -0.4, 0.2)
     for tt in (b0 + 1.0, b0 + 1.8):
-        add(bp(noise(int(0.45 * SR)), 1500, 6000) * np.abs(np.sin(np.linspace(0, 18, int(0.45 * SR)))) * 0.5, tt, 0.2, 0.12)
-        add(ping(1318 if tt == b0 + 1.0 else 1568), tt + 0.4, 0, 0.05)
-add(whoosh(0.6), 38.1, 0, 0.4)
+        addw(bp(noise(int(0.45 * SR)), 1500, 6000) * np.abs(np.sin(np.linspace(0, 18, int(0.45 * SR)))) * 0.5, tt, 0.2, 0.12)
+        addw(ping(1318 if tt == b0 + 1.0 else 1568), tt + 0.4, 0, 0.05)
+addw(whoosh(0.6), 38.1, 0, 0.4)
 # suits
-for i in range(6): add(pop(900 + 60 * i), 38.9 + i * 0.03, 0, 0.05)
-add(pop(500), 39.3, 0, 0.25); add(sparkle(), 39.7, 0, 0.1); add(stamp(), 39.85, 0, 0.3)
-for i, tt in enumerate((39.45, 40.2, 40.85)): add(pop(600 + 120 * i), tt, 0.3, 0.22)
-add(pop(400), 42.8, 0, 0.25)
-add(whoosh(0.7), 43.4, 0, 0.35)
+for i in range(6): addw(pop(900 + 60 * i), 38.9 + i * 0.03, 0, 0.05)
+addw(pop(500), 39.3, 0, 0.25); addw(sparkle(), 39.7, 0, 0.1); addw(stamp(), 39.85, 0, 0.3)
+for i, tt in enumerate((39.45, 40.2, 40.85)): addw(pop(600 + 120 * i), tt, 0.3, 0.22)
+addw(pop(400), 42.8, 0, 0.25)
+addw(whoosh(0.7), 43.4, 0, 0.35)
 # CTA
-add(impact(), 44.15, 0, 0.55); add(sparkle(), 44.5, 0, 0.15)
-for i in range(4): add(pop(600 + 100 * i), 45.2 + i * 0.12, (i - 1.5) * 0.3, 0.2)
-add(pop(900), 47.8, 0, 0.3); add(sparkle(1.0), 48.3, 0, 0.12)
+addw(impact(), 44.15, 0, 0.55); addw(sparkle(), 44.5, 0, 0.15)
+for i in range(4): addw(pop(600 + 100 * i), 45.2 + i * 0.12, (i - 1.5) * 0.3, 0.2)
+addw(pop(900), 47.8, 0, 0.3); addw(sparkle(1.0), 48.3, 0, 0.12)
 n = int(2.5 * SR)
 endc = sum(oud(mtof(m), n, 0.8) for m in (50, 57, 62, 66, 69, 74))
-add(endc, OFF + 20 * BAR, 0, 0.08); add(impact(), OFF + 20 * BAR, 0, 0.3)
+addw(endc, OFF + 20 * BAR, 0, 0.08); addw(impact(), OFF + 20 * BAR, 0, 0.3)
 
 mix = np.stack([L, R], 1)
 mix = np.tanh(mix / np.max(np.abs(mix)) * 1.4) / np.tanh(1.4)
