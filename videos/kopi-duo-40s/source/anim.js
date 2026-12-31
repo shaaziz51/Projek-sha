@@ -76,10 +76,10 @@ function reveal(t){const u=t-5;
 async function hero(t,t0,n){const u=t-t0,R=n=='ratu';
   if(R){rad(540,820,1400,'#ffd9a0','#ee7d18');c.save();c.globalAlpha=.13;rays(540,900,16,'#fff',t*.1);c.restore()}
   else{rad(540,800,1300,'#b3130b','#170605');c.save();c.globalAlpha=.10;rays(540,900,16,'#ff5a3a',-t*.1);c.restore()}
-  const word=R?'ANGGUN':'PADU',sz=R?350:470,k=1+.05*kick(t,t0)+.03*u;
+  const word=R?'ANGGUN':'PADU',sz=R?335:470,k=1+.03*kick(t,t0)+.006*u;
   c.save();c.translate(540,420);c.scale(k,k);c.translate(-540,-420);letters(word,540,R?520:610,sz,R?C.maroon:C.cream,t,t0+.08);c.restore();
   fall(t,14,R?21:31,62);
-  const e=back(P(t,t0,.45));c.save();c.translate(0,900*(1-e));await shot(n,u*30,113);c.restore();
+  const e=out(P(t,t0,.5));c.save();c.translate(0,900*(1-e));await shot(n,u*30,113);c.restore();
   const sa=P(u,1.2,.6);if(sa>0){if(R)steam(850,1360,t,.17*sa,.8);else steam(190,1310,t,.2*sa,.8)}
   fall(t,16,R?21:31,120,true);
   pop(R?'TEAM RATU':"TEAM DE'MARCO",540,140,54,R?C.maroon:C.red,'#fff',t,t0+.45,{rot:-.02});
