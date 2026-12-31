@@ -8,7 +8,7 @@ const IM={};const load=(k,u)=>new Promise((r,j)=>{const i=new Image;i.onload=()=
 const pad=i=>String(i).padStart(4,'0');
 let beans=[[],[],[]],grain;
 async function init(){
-  const q=[];for(const n of['ratu','demarco'])q.push(load(n,`../assets/${n}.png`));
+  const q=[];for(const n of['ratu','demarco','sachet_ratu','sachet_demarco'])q.push(load(n,`../assets/${n}.png`));
   for(let i=0;i<5;i++)q.push(load('h'+i,`/r/herbs/${pad(i)}.png`));
   for(let i=0;i<48;i++)q.push(load('b'+i,`/r/beans/${pad(i)}.png`));
   q.push(load('leaf','/r/leaf/0000.png'),load('cherry','/r/cherry/0000.png'),load('cup0','/r/topcups/0000.png'),load('cup1','/r/topcups/0001.png'));
@@ -110,19 +110,21 @@ function cupScene(t,t0,R){const u=t-t0;
   cupS(R?0:1,540,1080,820*e*s,lerp(-2,-.2,out(P(u,0,.7)))+u*.08,t,1-P(u,.4,1.6));
   steam(540,1070,t,.22,1.3);
   rise('Teman hari yang perlukan',540,265,78,fg,t,t0+.05,{f:'Play'});letters(R?'FOKUS':'TENAGA',540,500,250,R?C.maroon:C.gold,t,t0+.3);
-  pop(R?'15 SACHET × 20g':'12 SACHET × 35g',540,1690,84,R?C.maroon:C.cream,R?'#fff':C.black,t,t0+1.25,{rot:-.03});
+  const se=back(P(t,t0+.95,.4));if(t>t0+.95)sachet(R?'ratu':'demarco',lerp(1500,R?875:905,se),1375,R?500:640,.1,lerp(.9,.16,se)+Math.sin(t*2)*.012,0);
+  pop(R?'15 SACHET × 20g':'12 SACHET × 35g',470,1700,84,R?C.maroon:C.cream,R?'#fff':C.black,t,t0+1.25,{rot:-.03});
   fall(t,16,R?81:91,120,true);
 }
 function half(fa,fb,t){c.save();c.beginPath();c.rect(0,0,540,H);c.clip();rad(270,900,1200,'#ffd59a','#ea7a16');fa();c.restore();c.save();c.beginPath();c.rect(540,0,540,H);c.clip();rad(810,900,1200,'#b0140c','#120606');fb();c.restore()}
-function sachet(x,y,col,dk,t,k){ // plain stick sachet, tears at k
-  const w=190,h=720;c.save();c.translate(x,y);
-  const body=(y0,y1)=>{const q=c.createLinearGradient(-w/2,0,w/2,0);q.addColorStop(0,dk);q.addColorStop(.18,col);q.addColorStop(.42,'#ffffff');q.addColorStop(.5,col);q.addColorStop(.85,col);q.addColorStop(1,dk);c.save();c.globalAlpha=1;c.fillStyle=col;c.beginPath();c.moveTo(-w/2,y0);for(let i=0;i<=14;i++)c.lineTo(-w/2+w*i/14,y0+(i%2?10:0));c.lineTo(w/2,y1);for(let i=14;i>=0;i--)c.lineTo(-w/2+w*i/14,y1+(i%2?-10:0));c.closePath();c.shadowColor='rgba(0,0,0,.45)';c.shadowBlur=40;c.shadowOffsetY=26;c.fill();c.shadowColor='transparent';c.globalAlpha=.75;c.fillStyle=q;c.fill();c.globalAlpha=.22;c.fillStyle='#000';for(let i=0;i<5;i++)c.fillRect(-w/2,(y0<-300?y0+14:y1-60)+i*9,w,3);c.restore()};
-  c.rotate(-.12);body(-h/2+110,h/2);
-  c.save();c.translate(-k*150,-k*230);c.rotate(-k*1.1);body(-h/2,-h/2+104);c.restore();
-  if(k>0)for(let i=0;i<70;i++){const a=-1.57+(rnd(i)-.5)*1.5,v=400+rnd(i*3)*900,T=k*.55;c.fillStyle=i%3?'#6b3a1c':'#d9a86c';c.beginPath();c.arc(Math.cos(a)*v*T,-h/2+110+Math.sin(a)*v*T+900*T*T,3+rnd(i*7)*8,0,7);c.fill()}
+function sachet(n,x,y,h,cut,rot,k){ // the user's real sachet; top strip rips off as k goes 0..1
+  const im=IM['sachet_'+n],w=h*im.width/im.height,yc=-h/2+h*cut;c.save();c.translate(x,y);c.rotate(rot);
+  const piece=top=>{c.beginPath();const e=top?-h/2-20:h/2+20;c.moveTo(-w/2-20,e);c.lineTo(-w/2-20,yc);for(let i=0;i<=22;i++)c.lineTo(-w/2+w*i/22,yc+(k>0?(rnd(i+(n=='ratu'?3:60))-.5)*15:0));c.lineTo(w/2+20,yc);c.lineTo(w/2+20,e);c.closePath();c.clip();c.drawImage(im,-w/2,-h/2,w,h)};
+  c.save();c.shadowColor='rgba(0,0,0,.5)';c.shadowBlur=45;c.shadowOffsetX=14;c.shadowOffsetY=28;if(k<=0){c.drawImage(im,-w/2,-h/2,w,h);c.restore()}else{
+    c.restore();c.save();c.filter='drop-shadow(10px 24px 22px rgba(0,0,0,.5))';const l=document.createElement('canvas');l.width=W;l.height=1200;const m=c;c=l.getContext('2d');c.translate(W/2,600);piece(false);c=m;c.drawImage(l,-W/2,-600);c.restore();
+    c.save();c.translate(-w/2,yc);c.rotate(-k*.9);c.translate(w/2-k*90,-yc-k*170);c.globalAlpha=1-P(k,.8,.2)*0;piece(true);c.restore();
+    for(let i=0;i<80;i++){const a=-1.57+(rnd(i)-.5)*1.3,v=400+rnd(i*3)*900,T=k*.55;c.fillStyle=i%3?'#6b3a1c':'#d9a86c';c.beginPath();c.arc((rnd(i*11)-.5)*w*.7+Math.cos(a)*v*T,yc+Math.sin(a)*v*T+900*T*T,3+rnd(i*7)*8,0,7);c.fill()}}
   c.restore()}
 function prep(t){const i=Math.min(3,Math.floor((t-30)/1.25)),u=t-30-i*1.25;
-  if(i==0){const k=P(u,.42,.5)>0?out(P(u,.42,.6)):0,e=back(P(u,-.02,.35)),sh=u<.42?Math.sin(u*70)*5*P(u,.15,.27):0;half(()=>sachet(270+sh,1080+900*(1-e),'#ea7413','#a84705',t,k),()=>sachet(810-sh,1080+900*(1-e),'#1b1a1a','#000',t,k),t)}
+  if(i==0){const k=P(u,.42,.5)>0?out(P(u,.42,.6)):0,e=back(P(u,-.02,.35)),sh=u<.42?Math.sin(u*70)*5*P(u,.15,.27):0;half(()=>sachet('ratu',270+sh,1130+1100*(1-e),730,.095,-.06,k),()=>sachet('demarco',810-sh,1130+1100*(1-e),860,.075,.07,k),t)}
   if(i>=1&&i<3){const z=i==2?1.0+out(P(u,0,.5))*.22:1,e=i==1?back(P(u,-.02,.35)):1;
     half(()=>{cupS(0,270,1080,640*z*e,.2,t,i==1?1:1-P(u,0,.6));if(i==2)steam(270,1080,t,.35,1.2)},()=>{cupS(1,810,1080,640*z*e,.2,t,i==1?1:1-P(u,0,.6));if(i==2)steam(810,1080,t,.35,1.2)},t);
     if(i==1)[270,810].forEach((x,j)=>{const a=t*7.5*(j?-1:1);const sx=x+Math.cos(a)*70,sy=1060+Math.sin(a)*60;c.save();c.translate(sx,sy);c.rotate(.5*(j?1:-1)+Math.cos(a)*.08);const q=c.createLinearGradient(-14,0,14,0);q.addColorStop(0,'#8b8580');q.addColorStop(.45,'#fff');q.addColorStop(1,'#77716c');c.fillStyle=q;c.shadowColor='rgba(0,0,0,.4)';c.shadowBlur=18;c.shadowOffsetX=14;c.shadowOffsetY=14;c.beginPath();c.moveTo(-8,0);c.lineTo(-13,-430);c.quadraticCurveTo(0,-465,13,-430);c.lineTo(8,0);c.fill();c.restore()})}
